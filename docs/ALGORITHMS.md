@@ -25,3 +25,8 @@ The core of the project is Java DSA and OOP. Each structure needs a documented c
 - Prefer standard crypto and security libraries for cryptographic operations. Educational DSA work applies to the business engine and data structures, not reinventing security primitives.
 
 See [Quality plan](QUALITY.md) for coverage, mutation, concurrency and multi-client release verification.
+
+## Domain references
+
+- [Dynamo: Amazon's highly available key-value store](https://cdn.amazon.science/ac/1d/eb50c4064c538c8ac440ce6a1d91/dynamo-amazons-highly-available-key-value-store.pdf) — consistent hashing, replica placement and Merkle-based reconciliation. Specify the project's own consistency, durability and failure assumptions.
+- [CMU Database Systems — Tree Indexes](https://15445.courses.cs.cmu.edu/fall2023/notes/08-trees.pdf) — B+ tree invariants, page layouts and range navigation. Use reference examples as test cases.
