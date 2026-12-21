@@ -1,0 +1,28 @@
+# Java and Maven
+target/
+*.class
+*.jar
+!/.mvn/wrapper/maven-wrapper.jar
+*.log
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+# Credentials and local runtime
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.local/
+data/
+runtime/
+coverage/
+playwright-report/
+test-results/
+node_modules/
+dist/
+.DS_Store
+Thumbs.db

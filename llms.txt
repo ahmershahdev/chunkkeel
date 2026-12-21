@@ -1,0 +1,11 @@
+# Chunkkeel
+
+> Planned distributed object storage and integrity engine. This is a Java DSA/OOP project in planning.
+
+- [README](https://github.com/ahmershahdev/chunkkeel/blob/main/README.md)
+- [Roadmap](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ROADMAP.md)
+- [Algorithms](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ALGORITHMS.md)
+- [Architecture](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ARCHITECTURE.md)
+- [Security](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/SECURITY-ENGINEERING.md)
+- [Verification](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/QUALITY.md)
+- [Design](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/DESIGN.md)

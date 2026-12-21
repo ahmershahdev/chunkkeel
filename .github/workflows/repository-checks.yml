@@ -1,0 +1,21 @@
+name: Repository checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  planning-documents:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check required tracked documents
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/git/trees/$COMMIT?recursive=1" --jq '.tree[].path' > files.txt
+          for file in README.md LICENSE SECURITY.md CONTRIBUTING.md CODE_OF_CONDUCT.md docs/ROADMAP.md docs/ARCHITECTURE.md docs/ALGORITHMS.md docs/DESIGN.md docs/QUALITY.md docs/SECURITY-ENGINEERING.md docs/wiki/Home.md docs/wiki/_Sidebar.md llms.txt llms-full.txt; do
+            grep -Fxq "$file" files.txt || { echo "Missing $file"; exit 1; }
+          done
