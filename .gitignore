@@ -21,7 +21,9 @@ data/
 runtime/
 coverage/
 playwright-report/
+.playwright-mcp/
 test-results/
+__pycache__/
 node_modules/
 dist/
 .DS_Store
