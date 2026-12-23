@@ -8,6 +8,15 @@ Chunkkeel is a Java 21 content-addressed object storage engine prototype. It com
 
 The coordinator stores immutable version manifests, maintains a custom persistent B+ tree metadata index and places SHA-256-addressed chunks on two to eight storage nodes. Run the nodes in the coordinator process for local development, or use the independent HTTP node processes in Docker Compose.
 
+## Portfolio presentation
+
+The portfolio exhibit is prepared for the next portfolio publication. Its canonical links are:
+
+- [Project page](https://ahmershah.dev/projects/chunkkeel)
+- [Captioned walkthrough](https://ahmershah.dev/projects/chunkkeel/walkthrough-720.mp4)
+- [Engineering article ? Two Replicas and a Durability Promise](https://ahmershah.dev/blogs/chunkkeel-two-replicas-and-a-durability-promise)
+- [Case study ? Building Verified Object Storage](https://ahmershah.dev/blogs/chunkkeel-case-study-verified-object-storage)
+
 ## Capabilities
 
 - Fixed 256 KiB or content-defined rolling chunking, namespace-scoped deduplication, verified reconstruction, Merkle roots and individual chunk proofs.
