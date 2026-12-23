@@ -1,7 +1,7 @@
 {
   "name": "chunkkeel-browser-verification",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "scripts": {
     "test:browser": "node scripts/browser-smoke.cjs",
     "test:coverage": "node scripts/console-coverage.cjs"

@@ -16,11 +16,13 @@ try {
         ((Get-Content docs/ALGORITHMS.md -Raw -Encoding UTF8) -split 'The core of the project')[0]
         ((Get-Content docs/SECURITY-ENGINEERING.md -Raw -Encoding UTF8) -split '## Trust boundaries and engineering controls')[0]
         $quality[0]
+        (Get-Content docs/MILESTONE-ACCEPTANCE.md -Raw -Encoding UTF8)
     )
     $content = $sections -join "`n`n"
     $content = $content -replace '(?m)^!\[[^\]]*\]\([^)]+\)\r?\n', ''
     $content = $content -replace '\]\((docs/[^)]+)\)', '](https://github.com/ahmershahdev/chunkkeel/blob/main/$1)'
     $content = $content -replace '\]\((README\.md|CONTRIBUTING\.md|SECURITY\.md|CODE_OF_CONDUCT\.md|LICENSE|llms\.txt|llms-full\.txt)\)', '](https://github.com/ahmershahdev/chunkkeel/blob/main/$1)'
-    $content = $content -replace '\]\((ROADMAP\.md|QUALITY\.md|verification/[^)]+|benchmarks/[^)]+)\)', '](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/$1)'
+    $content = $content -replace '\]\((ROADMAP\.md|QUALITY\.md|MILESTONE-ACCEPTANCE\.md|ARCHITECTURE\.md(?:#[^)]+)?|ALGORITHMS\.md|SECURITY-ENGINEERING\.md(?:#[^)]+)?|DESIGN\.md|API\.md|verification/[^)]+|benchmarks/[^)]+)\)', '](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/$1)'
+    $content = $content -replace '\]\(\.\./README\.md(#[^)]+)?\)', '](https://github.com/ahmershahdev/chunkkeel/blob/main/README.md$1)'
     [System.IO.File]::WriteAllText((Join-Path $root 'llms-full.txt'), ($content.TrimEnd() + "`n"), [System.Text.UTF8Encoding]::new($false))
 } finally { Pop-Location }

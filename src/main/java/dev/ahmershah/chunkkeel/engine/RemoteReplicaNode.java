@@ -15,6 +15,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.Flow;
 import java.nio.ByteBuffer;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CompletionStage;
 
 final class RemoteReplicaNode implements ReplicaNode {
@@ -23,15 +24,22 @@ final class RemoteReplicaNode implements ReplicaNode {
     private final HttpClient client;
 
     RemoteReplicaNode(URI address, String token, HttpClient client) {
-        if (address.getHost() == null || !("http".equals(address.getScheme()) || "https".equals(address.getScheme()))
-                || address.getUserInfo() != null || address.getQuery() != null || address.getFragment() != null
-                || !(address.getPath().isEmpty() || address.getPath().equals("/"))) {
-            throw new IllegalArgumentException("Node addresses must be HTTP(S) origins");
-        }
+        this.address = canonicalOrigin(address);
         NodeServer.validateToken(token);
-        this.address = address;
         this.token = token;
         this.client = client;
+    }
+
+    static URI canonicalOrigin(URI address) {
+        if (address.getHost() == null || !("http".equals(address.getScheme()) || "https".equals(address.getScheme()))
+                || address.getUserInfo() != null || address.getQuery() != null || address.getFragment() != null
+                || !(address.getPath().isEmpty() || address.getPath().equals("/"))
+                || address.getPort() == 0 || address.getPort() > 65_535) {
+            throw new IllegalArgumentException("Node addresses must be HTTP(S) origins");
+        }
+        int port = address.getPort();
+        if (port == -1) port = address.getScheme().equals("https") ? 443 : 80;
+        return URI.create(address.getScheme() + "://" + address.getHost().toLowerCase(Locale.ROOT) + ":" + port);
     }
 
     @Override

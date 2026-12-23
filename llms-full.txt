@@ -134,11 +134,11 @@ The management port is bound to loopback. Node ports are reachable only from the
 Build the executable JAR with `bash ./mvnw package` (`./mvnw.cmd package` on Windows). Supply `CHUNKKEEL_URL`, `CHUNKKEEL_USER` and `CHUNKKEEL_PASSWORD` through the environment. The CLI defaults to loopback and user `operator`.
 
 ```bash
-java -jar target/chunkkeel-0.1.0.jar --cli help
-java -jar target/chunkkeel-0.1.0.jar --cli overview
-java -jar target/chunkkeel-0.1.0.jar --cli upload ./report.pdf report.pdf 0
-java -jar target/chunkkeel-0.1.0.jar --cli versions report.pdf
-java -jar target/chunkkeel-0.1.0.jar --cli download report.pdf ./verified-report.pdf 1
+java -jar target/chunkkeel-0.1.1.jar --cli help
+java -jar target/chunkkeel-0.1.1.jar --cli overview
+java -jar target/chunkkeel-0.1.1.jar --cli upload ./report.pdf report.pdf 0
+java -jar target/chunkkeel-0.1.1.jar --cli versions report.pdf
+java -jar target/chunkkeel-0.1.1.jar --cli download report.pdf ./verified-report.pdf 1
 ```
 
 The expected version is 0 for a new object and the latest version number for a replacement, delete or restore. Reuse the printed operation UUID when retrying an ambiguous mutation. Downloads verify the advertised SHA-256 and refuse to overwrite an existing output file.
@@ -149,6 +149,7 @@ The expected version is 0 for a new object and the latest version number for a r
 |---|---|
 | `CHUNKKEEL_ADMIN_PASSWORD` | Required, operator password (14–72 UTF-8 bytes) |
 | `CHUNKKEEL_CLIENT_PASSWORD` | Optional client password (14–72 UTF-8 bytes) |
+| `CHUNKKEEL_BLOCKED_ADDRESSES` | Optional comma-separated IPv4/IPv6 addresses or CIDR ranges to deny before authentication |
 | `CHUNKKEEL_BIND` | `127.0.0.1` |
 | `CHUNKKEEL_PORT` | `8080` |
 | `CHUNKKEEL_DATA` | `./data` (private coordinator data directory) |
@@ -167,19 +168,22 @@ The expected version is 0 for a new object and the latest version number for a r
 
 ## Verification
 
-The first local release has recorded the following results. Both branch gates cover all measured decision outcomes in the authored application code.
+The verified local releases and milestone acceptance run recorded the following results. Both branch gates cover all measured decision outcomes in the authored application code.
 
 | Verified gate | Result |
 |---|---:|
-| Java branch coverage | **100% (1,368 / 1,368)** |
+| Java branch coverage | **100% (1,380 / 1,380)** |
 | Browser JavaScript branch coverage | **100% (258 / 258)** |
-| JUnit tests | 66 passed |
+| JUnit tests | 69 passed |
 | Core algorithm mutation detection | 409 / 413 (99.03%) |
 | JMH benchmark configurations | 28 completed |
+| Additional node-count/size workloads | 9 verified |
 | Concurrent client lifecycles | 5 / 5 and 10 / 10 |
 | Restored Compose backup | 30 / 30 retained versions verified |
 
 [Release evidence and raw reports](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/release-summary.json) · [Full quality report](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/QUALITY.md) · [Benchmark chart](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/benchmarks/full.png)
+
+The [milestone acceptance matrix](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/MILESTONE-ACCEPTANCE.md) and [additional workload measurements](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/benchmarks/milestone-experiment.json) record the issue-by-issue verification for the 0.1.1 patch release, including configured address blocking, independent replica identity validation, and measured workload and recovery experiments.
 
 ```bash
 bash ./mvnw verify
@@ -193,7 +197,7 @@ On Windows, run `.\scripts\benchmark.ps1 -Smoke` for a short JMH run or omit `-S
 
 For browser verification against a dedicated loopback instance, run `npm ci`, `npx playwright install chromium firefox webkit`, then `npm run test:browser` with `CHUNKKEEL_PASSWORD` and optional `CHUNKKEEL_URL` configured. The test creates synthetic fixtures and verifies responsive layouts, resumable transfer, downloaded bytes, and accessibility with axe.
 
-For a complete branch coverage check, run `./mvnw.cmd -Prelease-verification verify` (or `bash ./mvnw -Prelease-verification verify`) and `npm run test:coverage`. Istanbul instruments the actual console script in Chromium with controlled API fixtures, including failure and race scenarios. Set `CHUNKKEEL_BRANCH_COVERAGE=true` on real-browser verification to collect additional end-to-end branch evidence.
+For a complete branch coverage check, run `./mvnw.cmd -Prelease-verification clean verify` (or `bash ./mvnw -Prelease-verification clean verify`) and `npm run test:coverage`. Istanbul instruments the actual console script in Chromium with controlled API fixtures, including failure and race scenarios. Set `CHUNKKEEL_BRANCH_COVERAGE=true` on real-browser verification to collect additional end-to-end branch evidence.
 
 ## Engineering documentation
 
@@ -204,6 +208,7 @@ For a complete branch coverage check, run `./mvnw.cmd -Prelease-verification ver
 - [Quality and verification](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/QUALITY.md)
 - [Product design](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/DESIGN.md)
 - [Delivery roadmap](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ROADMAP.md)
+- [Milestone acceptance and traceability](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/MILESTONE-ACCEPTANCE.md)
 - [Engineering wiki](https://github.com/ahmershahdev/chunkkeel/wiki)
 - [LLM discovery index](https://github.com/ahmershahdev/chunkkeel/blob/main/llms.txt) and [complete machine-readable reference](https://github.com/ahmershahdev/chunkkeel/blob/main/llms-full.txt)
 
@@ -339,6 +344,7 @@ sequenceDiagram
 
 - A single coordinator process exclusively locks its data directory and serializes engine operations. Conditional version checks and mutation persistence occur under the same monitor. Requests with a repeated operation UUID and matching content/version return the retained original manifest. After retention pruning, a stale expected version still prevents replay from creating another version.
 - Replica writes must succeed on two distinct available nodes before publishing an upload or restore. A failed upload leaves no visible manifest. Best-effort cleanup removes newly written unreferenced copies, and garbage collection can recover orphaned copies after a process failure.
+- Each independently configured replica process and storage directory is a logical node failure domain. Remote HTTP(S) origins are normalized for host case, trailing slashes and effective default ports before uniqueness is checked. The coordinator rejects duplicate origins instead of counting endpoint aliases toward a write quorum. A single-host Compose cluster demonstrates node-process failure isolation, while physical host/rack isolation requires independently placed infrastructure.
 - Every stored chunk is independently verified before contributing to a reconstruction. The entire reconstructed object is checked against the manifest SHA-256 before returning bytes. A corrupted or inaccessible copy is skipped when another verified replica exists.
 - Node repair uses verified copies, writes missing target replicas and checks both targets before deleting an extra accessible non-target copy. Unavailable nodes are excluded from placement. Rejoining nodes can be repaired and relocated. Membership configuration persists with a checksummed epoch, and conditional operator updates reject stale epochs. Scheduled scrub batches check integrity incrementally, while damaged copies move into a bounded private quarantine.
 - A tombstone hides an object from active listings without removing its history. Pruning keeps at least the current version, invalidates the metadata cache, and permits orphan collection. History expiration is explicit.
@@ -361,7 +367,17 @@ This prototype uses a single serializing coordinator, scheduled bounded verifica
 3. Verify the backup by restoring into fresh isolated directories or a separate local Compose project with fresh credentials. Start the replica nodes first, then the coordinator. Inspect namespace overview, retrieve every retained version, verify SHA-256, and run scrub/repair on the restored copy.
 4. Preserve the original backup until the independent restore passes. In case of checksum or topology failure, stop the restored instance and investigate the backup rather than overwriting the original.
 
-See the [roadmap](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ROADMAP.md) and [quality plan](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/QUALITY.md) for remaining release work.
+See the [roadmap](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ROADMAP.md) and [milestone acceptance matrix](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/MILESTONE-ACCEPTANCE.md) for the delivered scope and verification.
+
+### Incident and recovery runbook
+
+| Symptom | Response and verification |
+|---|---|
+| API returns 429 | Honor `Retry-After`, stop repeated writes, and resume the same operation ID or staged upload offset. Verify the version history before retrying a conditional mutation. |
+| A configured address is blocked | Review the operator-controlled `CHUNKKEEL_BLOCKED_ADDRESSES` rule, adjust it only for an authorized connection, restart the local coordinator, then check login and namespace scope. |
+| Replica is unavailable or a proof fails | Inspect overview and node capacities, retain the existing versions, and restore connectivity. With two available nodes, initiate repair and recheck replica health and the downloaded SHA-256. Never remove the last verified copy. |
+| Node process killed or partitioned | Confirm the affected node and current membership epoch. Verify reads from the available copy, run repair after enough nodes are reachable, rejoin the protected node, then reconcile placement. The dedicated test harness in `scripts/fault-drill.py` reproduces both incidents. |
+| Metadata cannot be loaded or no verified copies remain | Stop mutations and preserve the data volume. Restore an independently verified offline backup into separate directories or a separate Compose project, verify the entire retained version inventory, and only then resume authorized operations. |
 
 
 # HTTP API
@@ -435,6 +451,8 @@ Common responses include 400 for invalid fields, 401 for expired authentication,
 
 The tests use fixed random seeds, ordered-map reference comparisons, page reload and migration, LFU eviction ordering, Bloom false-positive sampling, rolling boundary resynchronization, incremental Merkle proof verification, compression round trips, concurrent conditional writes, persistence/corruption fixtures and network replica outage recovery.
 
+The [milestone experiment](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/benchmarks/milestone-experiment.json) records 10,000 deterministic placements across three nodes (2,779, 3,469, and 3,752 primary assignments). Adding a fourth node moved 2,642 primary assignments exclusively to the new node, and removing the third node moved its 3,752 assignments without moving unrelated keys. The engine-sized Bloom filter produced 23 false positives from 20,000 absent probes (0.115%) and no false negatives across 2,000 inserted keys. On 256 KiB of repeated data the experimental Huffman encoding used 15 bytes and Deflate used 278 bytes; seeded random data used 263,434 and 262,230 bytes respectively. These measurements supplement the existing reference-oracle tests and JMH suite.
+
 
 
 # Security engineering and threat model
@@ -447,12 +465,31 @@ The tests use fixed random seeds, ordered-map reference comparisons, page reload
 - Public assets and discovery files are revalidated using HTTP ETags and Last-Modified where available. Cache keys in the engine include the namespace. Durable metadata mutation invalidates its selected LRU or LFU entry before the monitor is released.
 - The multipart servlet configuration derives its 64 MiB file cap from the engine's object-size constant, permits up to 1 MiB of form overhead, and spools multipart data directly to disk. The integration test checks all three limits. Staged uploads also enforce the object limit and per-namespace session bounds.
 - Per-IP bounded windows protect login, Basic authentication, API operations, expensive integrity overview and writes. The HTTP server limits threads, connections, queue size and request size. Limits are local to this coordinator. Deploy a trusted ingress for shared IP handling, global abuse controls and TLS.
+- An operator can configure `CHUNKKEEL_BLOCKED_ADDRESSES` with comma-separated IPv4/IPv6 addresses or CIDR ranges. The filter denies matching connections before authentication and verifies the actual servlet connection address. Forwarded headers supplied by a client cannot override the block decision.
 - Object transfers are opaque binary data, never executable or rendered inline. Downloads are attachments with verified SHA-256. Filenames, path components and IDs are allowlisted. The independent node protocol validates a configured random bearer token in constant time and validates every uploaded chunk's content identity.
 - One coordinator owns a directory through an exclusive process lock. All mutations and maintenance are serialized. Conditional versions and operation UUIDs protect concurrent writes and retries. Audit events record actor, action, operation IDs and maintenance counts without passwords, tokens or file contents.
 - Temporary signed downloads use HMAC-SHA256, constant-time signature comparison, a random process-local key and a five-minute expiry. Links bind the namespace, name and immutable version. Downloads use attachments and private cache headers. A restart or version pruning invalidates the corresponding link.
 - Optional ClamAV `INSTREAM` scanning uses a configured, trusted service endpoint. Only a clean result permits upload publication. Set the scanner's `StreamMaxLength` and file scanning limit to support the 64 MiB object limit, and maintain current virus definitions. Staged bytes remain private, and corrupt replica files move into bounded namespace-specific quarantine.
 
 The prototype has fixed configured accounts and private object storage. Account recovery/MFA, maintained current scanner definitions, encrypted volumes, centralized logging, distributed rate limiting, and independently audited production controls still require further work or infrastructure. The scanner passed protocol fixtures and a local ClamAV test with bundled signatures. The following threat model lists broader release objectives.
+
+## Applicable security control matrix
+
+This local scope uses the control areas of [OWASP ASVS 5.0](https://owasp.org/projects/ASVS). The evidence covers the implemented interfaces and declared local threat model.
+
+| Control area | Verified implementation | Test or observation |
+|---|---|---|
+| Authentication and anti-automation | Fixed provisioned role accounts, BCrypt, bounded login/Basic windows, configurable address blocks, no interactive registration. | `HttpIntegrationTest`, `RateLimiterTest`; blocking covers IPv4, IPv6, CIDR ranges and spoofed forwarded headers. |
+| Session and browser protections | Session rotation and expiry, HttpOnly/SameSite, CSRF, nonce CSP, private response/cache directives, role-specific screens. | `HttpIntegrationTest`, `browser-smoke.cjs`; malicious mutations fail without a valid token. |
+| Authorization and API validation | Principal-owned namespaces, operator-only node operations, bounded names, version checks, pagination and structured errors. | `StorageControllerTest`, `StorageCliValidationTest`, `HttpIntegrationTest`, `cluster-smoke.py`. |
+| Files and resource limits | Size/quota/session/thread limits, disk spooling, opaque attachments, staged checksum, optional fail-closed scanner, private paths, bounded corrupt-replica quarantine. | `UploadScannerTest`, `UploadSessionsTest`, `ReplicaValidationTest`, `StorageEngineTest`, including harmless EICAR and malformed fixtures. |
+| Cryptography and data integrity | Standard SHA-256 and HMAC-SHA256, constant-time signature comparison, random tokens, namespace-scoped content identity and verified reconstruction. | `SignedDownloadsTest`, `AlgorithmsTest`, `PersistentAlgorithmsTest`, `RemoteNodeTest`. |
+| Configuration and network boundaries | Privately configured HTTP(S) origins, normalized origin identity, no client-supplied node addresses or redirect following, bounded transport deadline; TLS termination is an external concern for non-local use. | `RemoteNodeTest`, actual Compose fault drill, environment configuration and private replica network. |
+| Persistence and recovery | Exclusive process ownership, atomic metadata replacement, conditional/idempotent commits, verified repair before removal, bounded maintenance and offline backup recovery. | `ProcessLockTest`, `MetadataValidationTest`, `StorageEngineTest`, recorded backup and fault drills. |
+| Logging and error handling | Structured storage audit events, concise failure responses, environment-supplied credentials, no raw content, keys or passwords in audit. | `HttpIntegrationTest`, `StorageControllerTest`, local Compose logs and the fault drill results. |
+| Supply chain | Locked dependencies, runtime SBOM, OS/package advisory snapshots, signed Git commits and verified release pipeline. | [Quality report](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/QUALITY.md), [release evidence](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/release-summary.json), and protected-branch CI checks. |
+
+The operational control matrix is scoped to the implemented local product. Deployment-time TLS, external monitoring, encrypted volumes, and public identity enrollment are infrastructure or product extensions with their own acceptance criteria.
 
 
 
@@ -462,11 +499,44 @@ The prototype has fixed configured accounts and private object storage. Account 
 
 Run `./mvnw verify` (Windows: `./mvnw.cmd verify`) with Java 21. The build executes JUnit tests against the first-party algorithms, storage engine, HTTP replica transport and Spring MVC/Security integration. Test resources use isolated temporary directories and randomly generated credentials. JaCoCo reports are produced under `target/site/jacoco/`.
 
-Run `./mvnw.cmd -Prelease-verification verify` or `bash ./mvnw -Prelease-verification verify` for the strict Java branch gate. Run `npm run test:coverage` after `npm ci` and Chromium installation for the independent Istanbul console branch gate. Branch coverage measures decision outcomes across authored code. Line coverage measures executed source lines, while mutation testing checks whether assertions detect deliberately introduced faults. Generated bytecode and vendor dependencies are handled by the coverage tools; no authored classes or console branches are excluded from either gate.
+Run `./mvnw.cmd -Prelease-verification clean verify` on Windows or `bash ./mvnw -Prelease-verification clean verify` for the strict Java branch gate. Surefire runs unit/component tests and Failsafe runs HTTP, process-lock, replica transport and scanner integration tests. Separate JaCoCo execution files are merged before the aggregate report and release check. Run `npm run test:coverage` after `npm ci` and Chromium installation for the independent Istanbul console branch gate. Branch coverage measures decision outcomes across authored code. Line coverage measures executed source lines, while mutation testing checks whether assertions detect deliberately introduced faults. Generated bytecode and vendor dependencies are handled by the coverage tools; no authored classes or console branches are excluded from either gate.
 
 For the local cluster checks, start the Compose stack and set `CHUNKKEEL_URL`, `CHUNKKEEL_PASSWORD` and `CHUNKKEEL_CLIENT_PASSWORD` in the shell. Run `python scripts/release-workflows.py` for five and ten isolated full-lifecycle clients, `python scripts/cluster-smoke.py` for contested conditional commits, and `python scripts/workload-smoke.py` for bounded load, stress, spike and soak. Allow the per-address rate-limit window to reset between runs. The lifecycle harness paces requests and limits concurrent staging per namespace to the supported four sessions.
 
-### Local verification evidence — December 23, 2026
+## Milestone acceptance follow-up (0.1.1)
+
+The [issue-by-issue acceptance matrix](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/MILESTONE-ACCEPTANCE.md) connects the remaining milestone work items to concrete implementation and checks. The stricter acceptance run exercised 55 Surefire unit/component tests and 14 Failsafe integration tests without failures, errors or skips. The merged JaCoCo report covers 1,917 of 1,962 lines (97.7%). All 1,380 Java branches and all 258 browser-script branches were covered, including canonical replica origin checks, the real stalled-replica timeout, and operator-configured address bans. [Current Java report](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/milestone-jacoco.xml) · [Machine-readable acceptance evidence](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/milestone-acceptance.json).
+
+### Distributed workload experiment
+
+The direct engine workload uses six puts and six verified downloads per configuration on the same shared development workstation, with local replica directories, fixed chunking, a deterministic seed, a 64–256 MiB JVM heap, and simulated node outages. The results are descriptive samples. P95 is the nearest-rank percentile for six observations. Throughput uses total successful bytes divided by summed operation durations. Thread allocation includes the engine setup and measured operations, while sampled JVM heap readings are recorded at operation boundaries in the raw report.
+
+| Nodes | Object size (KiB) | Upload (MiB/s) | Download (MiB/s) | Upload/download P95 (ms) | Thread allocated (MiB) | Repair (ms) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 2 | 16 | 0.125 | 0.897 | 322.44 / 66.31 | 3.40 | 319.86 |
+| 2 | 256 | 1.623 | 12.444 | 509.11 / 73.97 | 9.90 | 89.18 |
+| 2 | 1024 | 5.432 | 17.201 | 312.93 / 89.30 | 34.59 | 520.24 |
+| 3 | 16 | 0.349 | 11.183 | 101.90 / 2.04 | 2.46 | 82.79 |
+| 3 | 256 | 2.346 | 18.695 | 257.98 / 42.90 | 9.79 | 236.42 |
+| 3 | 1024 | 2.803 | 14.462 | 813.44 / 202.54 | 34.45 | 544.58 |
+| 4 | 16 | 0.136 | 17.898 | 345.50 / 0.93 | 2.51 | 72.38 |
+| 4 | 256 | 1.759 | 18.540 | 476.17 / 44.67 | 10.03 | 243.50 |
+| 4 | 1024 | 3.601 | 14.798 | 577.17 / 118.31 | 34.67 | 702.52 |
+
+Every scenario retained a 3:1 logical-to-unique-byte ratio for the repeated fixture data, exactly two replicas per unique byte before the outage, and zero degraded chunks after repair. The two-node case rejected an unsafe write with a single available node and repaired a missing replica after rejoin. Three- and four-node cases repaired while one node was offline. [Raw experiment results and data definitions](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/benchmarks/milestone-experiment.json).
+
+### Independent replica fault drill
+
+| Fault | Degraded chunks | Repaired copies | Repair time | Degraded after repair |
+|---|---:|---:|---:|---:|
+| Actual process kill | 3 | 3 | 12.775 s | 0 |
+| Replica network partition | 3 | 3 | 8.167 s | 0 |
+
+The isolated Compose project retained three 16 KiB objects (49,152 bytes) with exact verified contents and version histories during both faults and after replica rejoin. An initial run allowed the scheduled scrub to repair the outage before the explicit repair call. The controlled rerun disabled scheduled scrub in the test fixture to measure explicit repair. The Compose startup health timeout was also extended from eight to twenty seconds after observing probe timeouts on the shared machine. The application transport deadlines remain bounded. [Fault drill and acceptance evidence](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/milestone-acceptance.json).
+
+The 0.1.1 dependency advisory snapshot returned zero findings for 45 resolved Maven runtime packages and the JavaScript development package audit returned zero vulnerabilities. [Runtime advisory summary](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/milestone-runtime-advisories.json) · [Runtime SBOM](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/milestone-bom.json).
+
+### Local v0.1.0 verification evidence — December 23, 2026
 
 | Check | Observed result |
 |---|---|
@@ -532,3 +602,89 @@ The runtime dependency SBOM is available as [CycloneDX 1.6 JSON](https://github.
 | Rate limiting, full multi-client lifecycles and scoped concurrent workload | `release-workflows.py`, `cluster-smoke.py` and `workload-smoke.py` |
 | Local offline restore | `StorageEngineTest.offlineBackupRestoresEveryRetainedVersionIntoAnIndependentDirectory` |
 | Canonical metadata, sitemap, robots and cached public assets | `HttpIntegrationTest` and final loopback discovery verification |
+
+
+
+# Milestone acceptance and traceability
+
+The delivery scope is the local Java storage prototype with an authenticated browser console, CLI, and independent replica processes. The requirements use the declared single-coordinator consistency model and node-process failure domains. This record connects the original GitHub work items to implementation, reproducible checks, and measured evidence.
+
+## M1 — Domain requirements and architecture
+
+| Issue | Acceptance evidence |
+|---|---|
+| [#1](https://github.com/ahmershahdev/chunkkeel/issues/1) | The [architecture](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ARCHITECTURE.md), [algorithm contracts](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ALGORITHMS.md), [security model](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/SECURITY-ENGINEERING.md), and [design](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/DESIGN.md) specify the two roles, workflows, data and trust boundaries, reference oracles, limits, and original interface. Test objects are synthetic, reproducibly seeded where appropriate. The project uses Apache-2.0 and bundles the font licenses alongside the original visual assets. |
+| [#2](https://github.com/ahmershahdev/chunkkeel/issues/2) | The Java 21 Maven Wrapper builds a single modular-monolith artifact, with framework-independent engine packages and HTTP adapters. The architecture includes a logical ERD, Mermaid flowchart, class diagram, and commit sequence. The repository checks enforce Java and browser branch coverage, integration and cross-browser tests, and the SonarCloud quality gate. |
+
+## M2 — Java platform and secure API foundations
+
+| Issue | Acceptance evidence |
+|---|---|
+| [#3](https://github.com/ahmershahdev/chunkkeel/issues/3) | `StorageEngine`, `Manifest`, `ReplicaNode`, `EngineException`, and the Spring configuration define typed domain and integration boundaries. The single Maven artifact configures JUnit Jupiter, Surefire unit tests, Failsafe HTTP/process/replica/scanner integration tests, merged JaCoCo execution data, PIT, and a dedicated JMH test-source harness. The local Compose topology and health probes were built and run. |
+| [#4](https://github.com/ahmershahdev/chunkkeel/issues/4) | `SecurityConfig`, `RequestProtectionFilter`, `RateLimiterTest`, `HttpIntegrationTest`, `SignedDownloadsTest`, and `UploadScannerTest` verify fixed configured accounts, role scope, BCrypt, rotated sessions, CSRF, CSP nonces, bounded request windows, configured CIDR blocks, audit, scoped signed links, and file validation. This local configuration has no self-service registration or email identity lifecycle. |
+
+## M3 — Chunking and indexing
+
+| Issue | Acceptance evidence |
+|---|---|
+| [#5](https://github.com/ahmershahdev/chunkkeel/issues/5) | `AlgorithmsTest`, `PersistentAlgorithmsTest`, `StorageEngineTest`, and `ReplicaValidationTest` cover fixed and rolling chunking, exact byte reconstruction, empty and oversized objects, namespace-scoped content identity, deduplication, malformed metadata, and collision detection. The 64 MiB object bound and verified download memory limit are documented. |
+| [#6](https://github.com/ahmershahdev/chunkkeel/issues/6) | `BPlusTree`, `MetadataStore`, `LruCache`, `LfuCache`, and `BloomFilter` use reference-map/differential tests, persisted page restore, migration, invalidation, and corruption handling. The [milestone experiment](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/benchmarks/milestone-experiment.json) tested 2,000 inserted Bloom keys and 20,000 absent keys, recording 23 false positives (0.115%) and zero false negatives. |
+
+## M4 — Placement and replication
+
+| Issue | Acceptance evidence |
+|---|---|
+| [#7](https://github.com/ahmershahdev/chunkkeel/issues/7) | Replica placement uses 64 virtual positions per node and two distinct node-process failure domains. Canonical HTTP origins prevent case, default-port and trailing-slash aliases from counting as independent replicas. The seeded placement experiment records distribution and movement on join/leave for 10,000 keys, and network integration covers protocol authentication, capacity, health, and membership. |
+| [#8](https://github.com/ahmershahdev/chunkkeel/issues/8) | `RemoteNodeTest`, `StorageEngineTest`, `MetadataValidationTest`, and `UploadSessionsTest` verify checksum-bound transport, immutable manifests, conditional commits, retry/replay, two-replica acknowledgment, and restart-safe staged parts. The [commit sequence](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ARCHITECTURE.md#consistency-and-recovery) defines publication and failure guarantees. |
+
+## M5 — Integrity and recovery
+
+| Issue | Acceptance evidence |
+|---|---|
+| [#9](https://github.com/ahmershahdev/chunkkeel/issues/9) | `MerkleTree`, incremental proofs, replica inventories, bounded scrub, and repair are exercised by `PersistentAlgorithmsTest`, `StorageEngineTest`, and `ReplicaValidationTest`. Invalid copies move to quarantine and repair requires verified source bytes. |
+| [#10](https://github.com/ahmershahdev/chunkkeel/issues/10) | `RemoteNodeTest` verifies a real stalled HTTP replica deadline. The [fault drill](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/milestone-acceptance.json) kills and restarts an isolated replica process, disconnects and rejoins a second network replica, verifies retained bytes, repairs degradation, and checks version history. Earlier recovery evidence also verifies stale epochs, exclusive process locks, corrupt snapshots, and independent offline backup restoration. |
+
+## M6 — Storage API and console
+
+| Issue | Acceptance evidence |
+|---|---|
+| [#11](https://github.com/ahmershahdev/chunkkeel/issues/11) | `HttpIntegrationTest`, `StorageControllerTest`, `UploadSessionsTest`, `SignedDownloadsTest`, and `StorageEngineTest` verify namespace ownership, resumable uploads, range and full downloads, version history, pagination, conditional operations, deletion/restore, retention/quota, and scanner verdicts. The [HTTP API](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/API.md) describes the contract and error semantics. |
+| [#12](https://github.com/ahmershahdev/chunkkeel/issues/12) | The CLI test exercises actual HTTP lifecycle and integrity checks. The browser suite verifies both roles in Chromium, Firefox and WebKit, including operator membership, repair, scrub, collection, and diagnostics. The responsive console reports upload progress, object/version history, replica topology, capacity, cache and proof information. |
+
+## M7 — Relocation, garbage collection and experiments
+
+| Issue | Acceptance evidence |
+|---|---|
+| [#13](https://github.com/ahmershahdev/chunkkeel/issues/13) | Membership changes are reconciled by verified repair and bounded scrub. `StorageEngineTest` demonstrates reachability-safe collection, retention, crash recovery, and preserving extra copies when target repair cannot be confirmed. The [compression measurements](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/benchmarks/milestone-experiment.json) compare bounded Huffman and Deflate on 256 KiB repeated and seeded random inputs. Replica storage retains the original bytes. |
+| [#14](https://github.com/ahmershahdev/chunkkeel/issues/14) | The [full JMH suite](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/benchmarks/full.json) records 28 configurations across 14 methods. The new [workload experiment](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/benchmarks/milestone-experiment.json) covers 16 KiB, 256 KiB, and 1 MiB objects with 2, 3, and 4 node stores, recording upload/download throughput, P50/P95 latency, thread allocation, sampled heap, logical/unique/physical bytes, fault repair time, and verified reconstruction. The Compose fault drill measures independent network-process recovery. |
+
+## M8 — Security, reliability and polish
+
+| Issue | Acceptance evidence |
+|---|---|
+| [#15](https://github.com/ahmershahdev/chunkkeel/issues/15) | The original responsive interface, branding, storage visualizations, proof dialogs, keyboard navigation, themes, loading/empty/error/offline states, caching, accessible 404, canonical metadata, JSON-LD, robots, sitemap and LLM discovery are implemented and covered by the browser and HTTP checks. The [readme screenshots](https://github.com/ahmershahdev/chunkkeel/blob/main/README.md#interface-screenshots) show the running application. |
+| [#16](https://github.com/ahmershahdev/chunkkeel/issues/16) | The [scoped ASVS control matrix](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/SECURITY-ENGINEERING.md#applicable-security-control-matrix) maps the local release threat boundaries to actual tests and dependency evidence. The [recovery runbook](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ARCHITECTURE.md#incident-and-recovery-runbook), previous independent restore and new process-kill/partition drill demonstrate operational recovery. |
+
+## M9 and M10 — Verification and release
+
+The original [v0.1.0 verification](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/release-summary.json) recorded 100% Java and JavaScript branch coverage, mutation detection, multi-client workflows, full JMH, role-specific browser journeys, and an independent Compose restore. The [follow-up acceptance evidence](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/milestone-acceptance.json) records the additional gap-closure tests, workload measurements and fault drill. The [GitHub release](https://github.com/ahmershahdev/chunkkeel/releases) and [engineering wiki](https://github.com/ahmershahdev/chunkkeel/wiki) carry the verified local project and versioned artifacts.
+
+## Reproduce the additional experiments
+
+Run the strict branch checks and direct engine experiment using Java 21:
+
+```powershell
+.\mvnw.cmd -Prelease-verification clean verify
+.\scripts\milestone-experiment.ps1
+npm run test:coverage
+```
+
+The engine experiment writes new synthetic data beneath `.local/milestone-experiment/` and emits JSON observations. The six upload and six download samples per configuration provide descriptive measurements. Thread allocation includes setup and measured operations, and sampled JVM heap usage is shared by sequential trial configurations.
+
+For the real network fault drill, start a new Compose project named `chunkkeel-milestone-<unique-id>` with dedicated test credentials and a free loopback host port. Set `CHUNKKEEL_SCRUB_ENABLED=false` for this isolated fixture to measure explicit repair without the scheduled scrub healing the fault first. Set `CHUNKKEEL_URL` and `CHUNKKEEL_PASSWORD` to the test coordinator, then run:
+
+```bash
+python scripts/fault-drill.py --project chunkkeel-milestone-example
+```
+
+The harness verifies the Compose labels and loopback port before manipulating replica containers. It stops or disconnects only replica containers belonging to the named test project, rejoins each replica, and verifies the generated object bytes and version history. Stop the test stack after verification.

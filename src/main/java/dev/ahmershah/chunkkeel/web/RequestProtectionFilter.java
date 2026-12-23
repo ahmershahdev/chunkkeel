@@ -4,22 +4,31 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.security.web.util.matcher.IpAddressMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 final class RequestProtectionFilter extends OncePerRequestFilter {
     private static final SecureRandom RANDOM = new SecureRandom();
     private final RateLimiter limiter;
+    private final List<IpAddressMatcher> blockedAddresses;
 
-    RequestProtectionFilter() { this(Clock.systemUTC()); }
+    RequestProtectionFilter(Clock clock) { this(clock, ""); }
 
-    RequestProtectionFilter(Clock clock) { limiter = new RateLimiter(clock); }
+    RequestProtectionFilter(Clock clock, String blockedAddresses) {
+        limiter = new RateLimiter(clock);
+        this.blockedAddresses = Arrays.stream(blockedAddresses.split(","))
+                .map(String::strip).filter(address -> !address.isEmpty())
+                .map(IpAddressMatcher::new).toList();
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -43,6 +52,14 @@ final class RequestProtectionFilter extends OncePerRequestFilter {
         }
         if (path.equals("/console") || path.equals("/login") || path.equals("/health") || path.startsWith("/api/")) {
             response.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
+        }
+        if (blockedAddresses.stream().anyMatch(matcher -> matcher.matches(request))) {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            response.setHeader("Cache-Control", "no-store");
+            response.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
+            response.setContentType("application/json");
+            response.getWriter().write("{\"message\":\"Access denied.\"}");
+            return;
         }
         boolean login = path.equals("/login") && "POST".equals(request.getMethod());
         boolean basic = request.getHeader("Authorization") != null;

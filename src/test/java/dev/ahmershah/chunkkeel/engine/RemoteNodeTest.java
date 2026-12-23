@@ -23,6 +23,41 @@ import static org.junit.jupiter.api.Assertions.*;
 class RemoteNodeTest {
     @TempDir Path directory;
 
+    @Test void equivalentOriginsCannotCountAsIndependentReplicas() throws Exception {
+        assertEquals(URI.create("http://localhost:80"), RemoteReplicaNode.canonicalOrigin(URI.create("http://LOCALHOST/")));
+        assertEquals(URI.create("https://localhost:443"), RemoteReplicaNode.canonicalOrigin(URI.create("https://localhost")));
+        assertEquals(URI.create("http://[::1]:9090"), RemoteReplicaNode.canonicalOrigin(URI.create("http://[::1]:9090/")));
+        assertThrows(IllegalArgumentException.class, () -> RemoteReplicaNode.canonicalOrigin(URI.create("http://localhost:0")));
+        assertThrows(IllegalArgumentException.class, () -> RemoteReplicaNode.canonicalOrigin(URI.create("http://localhost:65536")));
+        String token = UUID.randomUUID().toString().replace("-", "");
+        assertThrows(IllegalArgumentException.class, () -> new StorageEngine(directory.resolve("duplicates"),
+                List.of(URI.create("http://LOCALHOST/"), URI.create("http://localhost:80")), token));
+    }
+
+    @Test void stalledReplicaExceedsTransportDeadline() throws Exception {
+        var entered = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        var fixture = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        fixture.createContext("/health", exchange -> {
+            try (exchange) {
+                entered.countDown();
+                try { release.await(20, java.util.concurrent.TimeUnit.SECONDS); }
+                catch (InterruptedException ex) { Thread.currentThread().interrupt(); }
+                exchange.sendResponseHeaders(200, -1);
+            }
+        });
+        fixture.start();
+        String token = UUID.randomUUID().toString().replace("-", "");
+        try (var http = HttpClient.newHttpClient()) {
+            var node = new RemoteReplicaNode(URI.create("http://127.0.0.1:" + fixture.getAddress().getPort()), token, http);
+            assertTimeout(java.time.Duration.ofSeconds(16), () -> assertFalse(node.healthy()));
+            assertEquals(0, entered.getCount());
+        } finally {
+            release.countDown();
+            fixture.stop(0);
+        }
+    }
+
     @Test
     void replicaProtocolRejectsMalformedRequestsAndHandlesAllSupportedMethods() throws Exception {
         String token = UUID.randomUUID().toString().replace("-", "");

@@ -71,8 +71,9 @@ public final class StorageEngine implements AutoCloseable {
             case "lfu" -> new LfuCache<>(128);
             default -> throw new IllegalArgumentException("Cache policy must be lru or lfu");
         };
-        int nodeCount = remoteNodes.isEmpty() ? localNodes : remoteNodes.size();
-        if (nodeCount < REPLICAS || nodeCount > 8 || remoteNodes.stream().distinct().count() != remoteNodes.size()) {
+        List<URI> origins = remoteNodes.stream().map(RemoteReplicaNode::canonicalOrigin).toList();
+        int nodeCount = origins.isEmpty() ? localNodes : origins.size();
+        if (nodeCount < REPLICAS || nodeCount > 8 || origins.stream().distinct().count() != origins.size()) {
             throw new IllegalArgumentException("Configure two to eight distinct storage nodes");
         }
         root = directory.toAbsolutePath().normalize();
@@ -93,7 +94,7 @@ public final class StorageEngine implements AutoCloseable {
             for (int i = 0; i < ids.size(); i++) {
                 String node = ids.get(i);
                 ReplicaNode replica = remoteNodes.isEmpty() ? new ReplicaNode.Local(root.resolve(node))
-                        : new RemoteReplicaNode(remoteNodes.get(i), token, nodeClient);
+                        : new RemoteReplicaNode(origins.get(i), token, nodeClient);
                 replicas.put(node, replica);
             }
             membershipStore.save(epoch, nodes);

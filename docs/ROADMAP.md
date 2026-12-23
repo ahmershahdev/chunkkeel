@@ -2,20 +2,20 @@
 
 ## Current implementation
 
-The repository now contains a runnable Java 21 engine, browser console, CLI, protected HTTP API and optional independent replica servers. The original milestone acceptance criteria remain in place. The following table records implementation progress without closing milestones prematurely.
+The repository contains a runnable Java 21 engine, browser console, CLI, protected HTTP API and optional independent replica servers. The [acceptance matrix](MILESTONE-ACCEPTANCE.md) maps every original work item to its verified implementation and evidence.
 
 | Milestone | Current implementation |
 |---|---|
-| M1–M2 | Maven, Java 21, domain model, HTTP API, security, local/Compose configuration and tests |
-| M3 | Fixed and rolling chunking, content identity, reconstruction, durable B+ tree page topology with split/merge, LRU/LFU and Bloom membership hint |
-| M4–M5 | Consistent placement, persisted membership epoch, node capacity, two replica writes, version commits, Merkle proofs, bounded scheduled scrubs, quarantine and repair |
-| M6 | Scoped accounts, lifecycle API, durable resumable uploads, optional scanner protocol, signed version links, CLI, range downloads and interactive console |
-| M7 | Verified relocation, explicit retention pruning, reachability collection, bounded Huffman experiment and expanded JMH benchmarks |
-| M8 | Responsive original interface, themes, security headers, CSP nonce, CSRF, limits, caching and public discoverability |
-| M9 | Local acceptance gates passed: 66 Java tests, 1,368/1,368 Java branches, 258/258 console branches, 409/413 detected core algorithm mutations, actual mixed-role five- and ten-client full lifecycles, a ten-writer conditional race, both roles in Chromium/Firefox/WebKit, bounded load/spike/soak and all 28 JMH configurations. See [quality evidence](QUALITY.md). |
-| M10 | Clean source export, strict coverage gates, fresh Compose image, regenerated SBOM, security scans, final benchmark chart, architecture/ERD/UML, API/CLI guides, screenshots and local wiki sources. Local verification evidence is in the [quality report](QUALITY.md). The [versioned release](https://github.com/ahmershahdev/chunkkeel/releases) and [engineering wiki](https://github.com/ahmershahdev/chunkkeel/wiki) accompany the local 0.1.0 release. Hosted deployment is outside its scope. |
+| M1–M2 | Java 21 Maven foundation, scoped domain and API contracts, documented architecture, security controls, address bans, local Compose configuration and verified tests. |
+| M3 | Fixed and rolling chunking, content identity, reconstruction, durable B+ tree page topology with split/merge, LRU/LFU and measured Bloom membership accuracy. |
+| M4–M5 | Distinct normalized replica origins, consistent placement, persisted membership epoch, node capacity, two replica writes, version commits, Merkle proofs, bounded scrubs, quarantine, deadline, kill/partition and repair evidence. |
+| M6 | Scoped accounts, lifecycle API, durable resumable uploads, optional scanner protocol, signed version links, CLI, range downloads and interactive console. |
+| M7 | Verified relocation, explicit retention pruning, reachability collection, measured Huffman/Deflate and nine node-count/object-size workload configurations alongside the full JMH suite. |
+| M8 | Responsive original interface, themes, security headers, CSP nonce, CSRF, address blocks, limits, caching, public discoverability, a scoped security control matrix and operational recovery runbook. |
+| M9 | Local acceptance gates passed: 69 Java tests, 1,380/1,380 Java branches, 258/258 console branches, 409/413 detected core algorithm mutations in the original full run, actual mixed-role five- and ten-client full lifecycles, a ten-writer conditional race, both roles in Chromium/Firefox/WebKit, bounded load/spike/soak and all 28 JMH configurations. See [quality evidence](QUALITY.md). |
+| M10 | The [versioned releases](https://github.com/ahmershahdev/chunkkeel/releases) and [engineering wiki](https://github.com/ahmershahdev/chunkkeel/wiki) accompany the local project, with strict coverage gates, clean-source verification, Compose image, dependency SBOM, security scans, benchmarks, diagrams, guides and screenshots. The 0.1.1 follow-up records the additional milestone acceptance. Hosted deployment is outside the local scope. |
 
-Ten planned milestones track a substantial Java engine and usable product interfaces. Add correctness, security and coverage evidence continuously. Close milestones only when applicable acceptance criteria are verified.
+The ten milestones define the verified local prototype. [Recorded results](verification/milestone-acceptance.json) supplement the original release verification, and the acceptance matrix describes the boundaries of the delivered features.
 
 ## M1 - Domain requirements, algorithms and OOP architecture
 

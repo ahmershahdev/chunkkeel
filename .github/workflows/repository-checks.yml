@@ -16,7 +16,7 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Verify engine, HTTP integration and complete Java branch coverage
-        run: bash ./mvnw -B -Prelease-verification verify
+        run: bash ./mvnw -B -Prelease-verification clean verify
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -36,6 +36,7 @@ jobs:
           name: verification-reports
           path: |
             target/surefire-reports/
+            target/failsafe-reports/
             target/site/jacoco/
             target/browser-server.log
             test-results/browser-operator/
@@ -51,6 +52,6 @@ jobs:
         run: |
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY/git/trees/$COMMIT?recursive=1" --jq '.tree[].path' > files.txt
-          for file in README.md LICENSE SECURITY.md CONTRIBUTING.md CODE_OF_CONDUCT.md docs/ROADMAP.md docs/ARCHITECTURE.md docs/ALGORITHMS.md docs/DESIGN.md docs/QUALITY.md docs/SECURITY-ENGINEERING.md docs/wiki/Home.md docs/wiki/_Sidebar.md llms.txt llms-full.txt; do
+          for file in README.md LICENSE SECURITY.md CONTRIBUTING.md CODE_OF_CONDUCT.md docs/ROADMAP.md docs/ARCHITECTURE.md docs/ALGORITHMS.md docs/DESIGN.md docs/QUALITY.md docs/SECURITY-ENGINEERING.md docs/MILESTONE-ACCEPTANCE.md docs/wiki/Home.md docs/wiki/_Sidebar.md llms.txt llms-full.txt; do
             grep -Fxq "$file" files.txt || { echo "Missing $file"; exit 1; }
           done
