@@ -58,11 +58,67 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
             <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>**/HttpIntegrationTest.java</exclude>
+                        <exclude>**/StorageCliTest.java</exclude>
+                        <exclude>**/RemoteNodeTest.java</exclude>
+                        <exclude>**/ProcessLockTest.java</exclude>
+                        <exclude>**/UploadScannerTest.java</exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <classesDirectory>${project.build.outputDirectory}</classesDirectory>
+                    <failIfNoTests>true</failIfNoTests>
+                    <includes>
+                        <include>**/HttpIntegrationTest.java</include>
+                        <include>**/StorageCliTest.java</include>
+                        <include>**/RemoteNodeTest.java</include>
+                        <include>**/ProcessLockTest.java</include>
+                        <include>**/UploadScannerTest.java</include>
+                    </includes>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals><goal>integration-test</goal><goal>verify</goal></goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>0.8.16</version>
                 <executions>
-                    <execution><goals><goal>prepare-agent</goal></goals></execution>
+                    <execution>
+                        <id>unit-coverage</id>
+                        <goals><goal>prepare-agent</goal></goals>
+                        <configuration><destFile>${project.build.directory}/jacoco-unit.exec</destFile><append>false</append></configuration>
+                    </execution>
+                    <execution>
+                        <id>integration-coverage</id>
+                        <goals><goal>prepare-agent-integration</goal></goals>
+                        <configuration><destFile>${project.build.directory}/jacoco-it.exec</destFile><append>false</append></configuration>
+                    </execution>
+                    <execution>
+                        <id>merge-coverage</id>
+                        <phase>post-integration-test</phase>
+                        <goals><goal>merge</goal></goals>
+                        <configuration>
+                            <fileSets>
+                                <fileSet>
+                                    <directory>${project.build.directory}</directory>
+                                    <includes><include>jacoco-unit.exec</include><include>jacoco-it.exec</include></includes>
+                                </fileSet>
+                            </fileSets>
+                            <destFile>${project.build.directory}/jacoco.exec</destFile>
+                        </configuration>
+                    </execution>
                     <execution><id>report</id><phase>verify</phase><goals><goal>report</goal></goals></execution>
                 </executions>
             </plugin>
