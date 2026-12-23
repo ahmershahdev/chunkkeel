@@ -1,6 +1,6 @@
 {
   "INSTRUCTION": {
-    "covered": 12197,
+    "covered": 12205,
     "missed": 254
   },
   "BRANCH": {
@@ -8,15 +8,15 @@
     "missed": 0
   },
   "LINE": {
-    "covered": 1896,
+    "covered": 1897,
     "missed": 48
   },
   "COMPLEXITY": {
-    "covered": 1044,
+    "covered": 1045,
     "missed": 10
   },
   "METHOD": {
-    "covered": 349,
+    "covered": 350,
     "missed": 10
   },
   "CLASS": {

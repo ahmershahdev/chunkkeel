@@ -16,7 +16,7 @@
       "missed": 0
     },
     "lines": {
-      "covered": 1896,
+      "covered": 1897,
       "missed": 48
     },
     "classes": {
@@ -33,15 +33,15 @@
     },
     "statements": {
       "total": 597,
-      "covered": 582,
+      "covered": 581,
       "skipped": 0,
-      "pct": 97.48
+      "pct": 97.31
     },
     "functions": {
       "total": 84,
-      "covered": 75,
+      "covered": 74,
       "skipped": 0,
-      "pct": 89.28
+      "pct": 88.09
     },
     "branches": {
       "total": 258,
@@ -274,7 +274,7 @@
       "manifestDigest": "sha256:bea9aaa92c21a5f065a0a0dacd4442a4181c58aba298b8bdb9f9995c9d71d8b8"
     }
   },
-  "published": false,
+  "published": true,
   "deployed": false,
   "releasePackaging": {
     "version": "0.1.0",
@@ -293,6 +293,47 @@
       "pct": 100
     },
     "runtimeSbomComponents": 45,
-    "note": "Repeated strict application tests after setting the release version; the preceding clean-source export and workload evidence records the verified pre-release implementation."
-  }
+    "note": "Repeated strict application tests after setting the release version; the preceding clean-source export and workload evidence records the verified pre-release implementation.",
+    "originalCleanExportJavaLines": {
+      "covered": 1896,
+      "missed": 48
+    },
+    "qualityReview": {
+      "codeCommit": "79ebbdc5439e62641fab78f6b11ca67a6969ab90",
+      "javaTests": 66,
+      "failed": 0,
+      "skipped": 0,
+      "javaBranchCounter": {
+        "covered": 1368,
+        "missed": 0
+      },
+      "javaLines": {
+        "covered": 1897,
+        "missed": 48
+      },
+      "consoleBranches": {
+        "covered": 258,
+        "total": 258
+      },
+      "sonarCloudQualityGate": "passed",
+      "note": "The PR review aligned multipart limits with the engine constant, verified their values in HTTP integration, made intentional asynchronous UI calls explicit, and separated the CI browser command from its workflow.",
+      "combinedActualBrowserBranches": {
+        "total": 258,
+        "covered": 258,
+        "skipped": 0,
+        "pct": 100
+      }
+    }
+  },
+  "githubVerification": {
+    "pullRequest": "https://github.com/ahmershahdev/chunkkeel/pull/21",
+    "mergedCommit": "3b6eee17105e1642afaadc1811014dbbedd8dc2f",
+    "actionsRun": "https://github.com/ahmershahdev/chunkkeel/actions/runs/51372133485",
+    "javaVerification": "success",
+    "planningDocuments": "success",
+    "sonarCloud": "success",
+    "crossBrowserReportsMerged": 6
+  },
+  "updatedAt": "2026-12-23T15:48:55.017585+00:00",
+  "publicationNote": "Verified source merged to the protected default branch. Release distribution and wiki publication use the approved source after repository presentation review."
 }
