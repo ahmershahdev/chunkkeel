@@ -16,6 +16,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CsrfFilter;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.util.ArrayList;
 
 @Configuration
@@ -41,7 +42,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain security(HttpSecurity http) throws Exception {
+    SecurityFilterChain security(HttpSecurity http, @Value("${chunkkeel.blocked-addresses:}") String blockedAddresses) throws Exception {
         http.authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/docs", "/login", "/assets/**", "/favicon.svg", "/robots.txt",
                                 "/sitemap.xml", "/llms.txt", "/llms-full.txt", "/health", "/error").permitAll()
@@ -75,7 +76,7 @@ public class SecurityConfig {
                 .headers(headers -> headers
                         .frameOptions(frame -> frame.deny())
                         .cacheControl(cache -> cache.disable()))
-                .addFilterBefore(new RequestProtectionFilter(), CsrfFilter.class);
+                .addFilterBefore(new RequestProtectionFilter(Clock.systemUTC(), blockedAddresses), CsrfFilter.class);
         return http.build();
     }
 

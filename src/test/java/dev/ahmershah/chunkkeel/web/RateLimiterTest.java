@@ -11,6 +11,33 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class RateLimiterTest {
     @Test
+    void configuredAddressBansUseTheActualConnectionAddress() throws Exception {
+        var clock = Clock.fixed(Instant.EPOCH, ZoneOffset.UTC);
+        var filter = new RequestProtectionFilter(clock, " , 203.0.113.0/24, 2001:db8::/32, 192.0.2.9");
+        for (String address : java.util.List.of("203.0.113.24", "2001:db8::1234", "192.0.2.9")) {
+            var request = new org.springframework.mock.web.MockHttpServletRequest("GET", "/assets/site.css");
+            request.setServletPath("/assets/site.css");
+            request.setRemoteAddr(address);
+            request.addHeader("X-Forwarded-For", "192.0.2.1");
+            var response = new org.springframework.mock.web.MockHttpServletResponse();
+            filter.doFilter(request, response, (req, res) -> fail("Blocked request reached the application"));
+            assertEquals(403, response.getStatus());
+            assertEquals("no-store", response.getHeader("Cache-Control"));
+            assertTrue(response.getHeader("X-Robots-Tag").contains("noindex"));
+        }
+        var request = new org.springframework.mock.web.MockHttpServletRequest("GET", "/health");
+        request.setServletPath("/health");
+        request.setRemoteAddr("192.0.2.1");
+        request.addHeader("X-Forwarded-For", "203.0.113.24");
+        var response = new org.springframework.mock.web.MockHttpServletResponse();
+        var reached = new java.util.concurrent.atomic.AtomicBoolean();
+        filter.doFilter(request, response, (req, res) -> reached.set(true));
+        assertTrue(reached.get());
+        assertEquals(200, response.getStatus());
+        assertThrows(IllegalArgumentException.class, () -> new RequestProtectionFilter(clock, "300.1.1.1"));
+    }
+
+    @Test
     void rejectsNewRateKeysAtBoundedCapacity() {
         var limiter = new RequestProtectionFilter.RateLimiter(Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
         for (int i = 0; i < 10_000; i++) assertTrue(limiter.allow("key-" + i, 2));
