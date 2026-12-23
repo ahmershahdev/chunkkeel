@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /console
+Disallow: /login
+Disallow: /api/
+Disallow: /health
+Sitemap: https://chunkkeel.ahmershah.dev/sitemap.xml

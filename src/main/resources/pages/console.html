@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Storage console — Chunkkeel</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="csrf-token" content="{{csrf}}" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/assets/site.css" />
+    <script src="/assets/console.js" nonce="{{nonce}}" defer></script>
+  </head>
+  <body class="console" data-role="{{role}}">
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="app-frame">
+      <aside class="sidebar">
+        <a class="brand" href="/" aria-label="Chunkkeel home"
+          ><img src="/assets/mark.svg" alt="" width="32" height="32" /><span
+            >chunkkeel<span class="brand-period">.</span></span
+          ></a
+        >
+        <div class="workspace-label">
+          <span class="workspace-avatar" aria-hidden="true">{{username}}</span>
+          <div>
+            <strong>{{username}}</strong><small>{{role}} namespace</small>
+          </div>
+        </div>
+        <button
+          class="account-toggle"
+          id="account-toggle"
+          type="button"
+          aria-controls="account-controls"
+          aria-expanded="false"
+        >
+          <span class="workspace-avatar" aria-hidden="true"></span>
+          <span>{{username}}</span>
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 16 16"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="m4 6 4 4 4-4"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <nav class="side-nav" aria-label="Console navigation">
+          <a href="#overview" aria-current="location"
+            ><svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <rect x="2.5" y="2.5" width="6" height="6" rx="1" />
+              <rect x="11.5" y="2.5" width="6" height="6" rx="1" />
+              <rect x="2.5" y="11.5" width="6" height="6" rx="1" />
+              <rect x="11.5" y="11.5" width="6" height="6" rx="1" />
+            </svg>
+            Overview</a
+          ><a href="#objects"
+            ><svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M2.5 5h6l1.5 2h7.5v9h-15z" />
+              <path d="M2.5 5V3.5H8L9.5 5" />
+            </svg>
+            Objects</a
+          ><a href="#replicas"
+            ><svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path
+                d="M10 2.5 17.5 7v8L10 19l-7.5-4V7zM2.5 7 10 11l7.5-4M10 11v8"
+              />
+            </svg>
+            Replicas</a
+          ><a href="/docs" class="desktop-docs"
+            ><svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M6 4h10v10M16 4 5 15M10 4H3v13h13v-7" />
+            </svg>
+            Documentation</a
+          >
+        </nav>
+        <div class="sidebar-bottom" id="account-controls">
+          <label for="theme">Appearance</label
+          ><select id="theme">
+            <option value="system">System</option>
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+          </select>
+          <a href="/docs" class="mobile-docs"
+            >Documentation <span aria-hidden="true">↗</span></a
+          >
+          <form action="/logout" method="post">
+            <input type="hidden" name="_csrf" value="{{csrf}}" /><button
+              class="button ghost"
+              type="submit"
+            >
+              Sign out <span aria-hidden="true">↗</span>
+            </button>
+          </form>
+        </div>
+      </aside>
+      <main id="main" class="console-main">
+        <header class="console-top">
+          <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <a href="/">Home</a><span aria-hidden="true">/</span
+            ><span aria-current="page">Storage console</span>
+          </nav>
+          <span class="connection" id="connection" role="status"
+            ><i></i> Connecting</span
+          >
+        </header>
+        <section id="overview" class="console-section overview">
+          <div class="section-title">
+            <div>
+              <p class="namespace-line">Namespace / {{username}}</p>
+              <h1>Storage overview</h1>
+              <p>
+                Inspect your objects, retained versions and replica integrity.
+              </p>
+            </div>
+            <button
+              id="refresh"
+              aria-label="Refresh storage data"
+              class="button secondary"
+              type="button"
+            >
+              ↻ <span>Refresh</span>
+            </button>
+          </div>
+          <div
+            id="status"
+            class="status-message"
+            role="status"
+            aria-live="polite"
+          ></div>
+          <div
+            id="metrics"
+            class="metrics"
+            role="group"
+            aria-label="Storage metrics"
+            aria-busy="true"
+          >
+            <article>
+              <span>Active objects</span><strong id="object-count">—</strong
+              ><small>Current versions</small>
+            </article>
+            <article>
+              <span>Logical storage</span><strong id="logical-bytes">—</strong
+              ><small>Across retained versions</small>
+            </article>
+            <article>
+              <span>Unique data</span><strong id="unique-bytes">—</strong
+              ><small id="dedup-detail">Deduplicated chunks</small>
+            </article>
+            <article>
+              <span>Replica health</span><strong id="health-count">—</strong
+              ><small id="health-detail">Verifying copies</small>
+            </article>
+          </div>
+          <div
+            class="capacity-strip"
+            role="group"
+            aria-label="Namespace storage capacity"
+          >
+            <div class="capacity-copy">
+              <strong>Namespace capacity</strong
+              ><span id="quota-detail">Calculating retained storage…</span>
+            </div>
+            <div class="capacity-meter">
+              <meter
+                id="quota-meter"
+                min="0"
+                max="1"
+                value="0"
+                aria-label="Namespace capacity used"
+              ></meter
+              ><span id="quota-percent">—</span>
+            </div>
+            <span id="chunking-mode" class="chunking-mode">Chunking —</span>
+          </div>
+        </section>
+        <section id="objects" class="console-section objects-section">
+          <div class="section-title compact">
+            <div>
+              <h2>Objects</h2>
+              <p>Browse, download and manage immutable versions.</p>
+            </div>
+            <button id="upload-open" class="button primary" type="button">
+              <span aria-hidden="true">＋</span> Upload object
+            </button>
+          </div>
+          <div
+            id="objects-status"
+            class="status-message"
+            role="status"
+            aria-live="polite"
+          ></div>
+          <div class="table-panel">
+            <div class="table-controls">
+              <label class="search-field" for="search"
+                ><span aria-hidden="true">⌕</span
+                ><input
+                  id="search"
+                  type="search"
+                  placeholder="Search objects…"
+                  autocomplete="off"
+                  maxlength="128"
+                  aria-label="Search objects" /></label
+              ><label class="check"
+                ><input id="include-deleted" type="checkbox" /> Show
+                deleted</label
+              >
+            </div>
+            <div
+              class="table-scroll"
+              tabindex="0"
+              role="region"
+              aria-label="Objects table"
+            >
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Object name</th>
+                    <th scope="col">Size</th>
+                    <th scope="col">Version</th>
+                    <th scope="col">Updated</th>
+                    <th scope="col">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="object-rows">
+                  <tr>
+                    <td colspan="5" class="empty-state">Loading objects…</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-bottom">
+              <span id="table-summary">Loading</span>
+              <div class="pagination">
+                <button
+                  id="previous"
+                  type="button"
+                  class="button ghost"
+                  disabled
+                >
+                  Previous</button
+                ><button id="next" type="button" class="button ghost" disabled>
+                  Next
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section id="replicas" class="console-section replica-section">
+          <div class="section-title compact">
+            <div>
+              <h2>Replica health</h2>
+              <p>
+                <span id="node-mode">Storage nodes</span> · two verified
+                replicas per chunk
+              </p>
+            </div>
+            <div class="action-group">
+              <button id="repair" type="button" class="button secondary">
+                Repair replicas</button
+              ><button id="collect" type="button" class="button secondary">
+                Collect garbage
+              </button>
+            </div>
+          </div>
+          <div
+            id="replicas-status"
+            class="status-message"
+            role="status"
+            aria-live="polite"
+          ></div>
+          <div class="integrity-panel">
+            <div class="integrity-summary">
+              <span class="integrity-mark" aria-hidden="true"
+                ><svg viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M12 2.5 21 6v6c0 5.5-4.2 8.4-9 10-4.8-1.6-9-4.5-9-10V6z"
+                  />
+                  <path d="m8 12 3 3 5-6" /></svg
+              ></span>
+              <div>
+                <strong>Integrity maintenance</strong>
+                <p id="scrub-detail">Checking scheduled verification status…</p>
+              </div>
+            </div>
+            <div class="integrity-actions">
+              <span id="scrub-count" class="integrity-count">—</span
+              ><button id="scrub" class="button secondary" type="button">
+                Run scrub batch
+              </button>
+            </div>
+          </div>
+          <div class="topology">
+            <div class="topology-hub">
+              <img src="/assets/mark.svg" alt="" width="24" height="24" /><span
+                >Coordinator</span
+              ><small id="epoch">Epoch —</small>
+            </div>
+            <div class="topology-lines" aria-hidden="true"></div>
+            <div id="node-cards" class="node-cards" aria-busy="true">
+              <p class="empty-state">Checking node health…</p>
+            </div>
+          </div>
+          <p class="topology-note" id="physical-bytes">
+            Replica storage will appear after refresh.
+          </p>
+          <details
+            id="operator-diagnostics"
+            class="operator-diagnostics"
+            hidden
+          >
+            <summary>Operator diagnostics</summary>
+            <div id="cache-detail">Loading metadata cache metrics…</div>
+          </details>
+        </section>
+        <footer class="console-footer">
+          <span>Chunkkeel · Storage prototype</span
+          ><span id="last-updated">Waiting for data</span>
+        </footer>
+      </main>
+    </div>
+    <dialog aria-labelledby="upload-title" id="upload-dialog" class="dialog">
+      <form id="upload-form">
+        <div class="dialog-heading">
+          <div>
+            <h2 id="upload-title">Upload object</h2>
+            <p id="upload-context">Create a new object in your namespace.</p>
+          </div>
+          <button
+            type="button"
+            class="icon-button"
+            data-close="upload-dialog"
+            aria-label="Close upload"
+          >
+            ×
+          </button>
+        </div>
+        <label for="file">File</label
+        ><input id="file" name="file" type="file" required />
+        <p class="field-hint">
+          Up to 64 MiB. Stored as verified, opaque bytes.
+        </p>
+        <label for="object-name">Object name</label
+        ><input
+          id="object-name"
+          name="name"
+          placeholder="example.zip"
+          maxlength="128"
+          pattern="[A-Za-z0-9][A-Za-z0-9 ._\(\)\-]*"
+          required
+        />
+        <p class="field-hint" id="name-hint">
+          Letters, numbers, spaces and . _ ( ) -
+        </p>
+        <input id="expected-version" type="hidden" name="expected" value="0" />
+        <p class="field-hint version-context" id="version-context">
+          Your object will start at version 1.
+        </p>
+        <progress
+          id="upload-progress"
+          aria-label="Upload progress"
+          max="100"
+          value="0"
+          hidden
+        ></progress>
+        <p
+          id="upload-progress-text"
+          class="field-hint"
+          aria-live="polite"
+          hidden
+        ></p>
+        <div id="upload-error" class="form-notice" role="status"></div>
+        <div class="dialog-actions">
+          <button
+            type="button"
+            class="button secondary"
+            data-close="upload-dialog"
+          >
+            Cancel</button
+          ><button id="upload-submit" class="button primary" type="submit">
+            Upload object
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog
+      aria-labelledby="version-title"
+      id="versions-dialog"
+      class="dialog wide"
+    >
+      <div class="dialog-heading">
+        <div>
+          <h2 id="version-title">Object versions</h2>
+          <p id="version-subtitle">Version history</p>
+        </div>
+        <button
+          type="button"
+          class="icon-button"
+          data-close="versions-dialog"
+          aria-label="Close versions"
+        >
+          ×
+        </button>
+      </div>
+      <div id="version-error" class="form-notice" role="status"></div>
+      <div id="version-status" class="status-message" role="status"></div>
+      <div id="version-items" class="version-items"></div>
+      <div id="retention-controls" class="retention-controls" hidden>
+        <div>
+          <label for="keep-versions">Versions to retain</label
+          ><input
+            id="keep-versions"
+            type="number"
+            min="1"
+            max="100"
+            value="1"
+          />
+        </div>
+        <button id="prune-versions" class="button danger" type="button">
+          Prune older versions
+        </button>
+      </div>
+      <div class="dialog-actions">
+        <button id="delete-object" class="button danger" type="button">
+          Delete object</button
+        ><button id="new-version" class="button primary" type="button">
+          Upload new version
+        </button>
+      </div>
+    </dialog>
+    <dialog aria-labelledby="confirm-title" id="confirm-dialog" class="dialog">
+      <form method="dialog">
+        <div class="dialog-heading">
+          <h2 id="confirm-title">Confirm action</h2>
+        </div>
+        <p id="confirm-text"></p>
+        <div class="dialog-actions">
+          <button class="button secondary" value="cancel" autofocus>
+            Cancel</button
+          ><button class="button primary" value="confirm" id="confirm-action">
+            Confirm
+          </button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

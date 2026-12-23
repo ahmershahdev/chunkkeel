@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sign in — Chunkkeel</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#10232d" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/assets/site.css" />
+  </head>
+  <body class="marketing login-page">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="public-header shell">
+      <a class="brand" href="/" aria-label="Chunkkeel home"
+        ><img src="/assets/mark.svg" alt="" width="32" height="32" /><span
+          >chunkkeel<span class="brand-period">.</span></span
+        ></a
+      >
+      <nav aria-label="Main navigation"><a href="/docs">Documentation</a></nav>
+    </header>
+    <main id="main" class="login-layout shell">
+      <div class="login-intro">
+        <img
+          class="login-mark"
+          src="/assets/mark.svg"
+          alt=""
+          width="96"
+          height="96"
+        />
+        <h1>Your storage.<br />Your control.</h1>
+        <p>
+          Access your namespace, inspect object versions and monitor replica
+          integrity.
+        </p>
+      </div>
+      <section class="login-panel">
+        <h2>Sign in to Chunkkeel</h2>
+        <p>Use the credentials configured for this instance.</p>
+        <p class="form-notice" role="status">{{notice}}</p>
+        <form method="post" action="/login">
+          <input type="hidden" name="_csrf" value="{{csrf}}" /><label
+            for="username"
+            >Username</label
+          ><input
+            id="username"
+            name="username"
+            type="text"
+            autocomplete="username"
+            placeholder="operator"
+            required
+            maxlength="32"
+          /><label for="password">Password</label
+          ><input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Enter your password"
+            required
+            maxlength="72"
+          /><button class="button primary" type="submit">
+            Sign in <span aria-hidden="true">↗</span>
+          </button>
+        </form>
+      </section>
+    </main>
+    <footer class="public-footer shell">
+      <span>Chunkkeel · Apache-2.0</span
+      ><a href="/docs#start">Setup instructions</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Documentation — Chunkkeel</title>
+    <meta
+      name="description"
+      content="Learn how Chunkkeel stores, indexes, replicates, verifies and recovers objects. Read the storage model and API quickstart."
+    />
+    <link rel="canonical" href="https://chunkkeel.ahmershah.dev/docs" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Documentation — Chunkkeel" />
+    <meta
+      property="og:description"
+      content="Storage model, consistency and API quickstart."
+    />
+    <meta property="og:url" content="https://chunkkeel.ahmershah.dev/docs" />
+    <meta
+      property="og:image"
+      content="https://chunkkeel.ahmershah.dev/assets/social.png"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/assets/site.css" />
+    <script type="application/ld+json" nonce="{{nonce}}">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "TechArticle",
+            "headline": "Chunkkeel documentation",
+            "description": "Storage model, consistency and API quickstart.",
+            "mainEntityOfPage": "https://chunkkeel.ahmershah.dev/docs",
+            "image": "https://chunkkeel.ahmershah.dev/assets/social.png"
+          },
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Home",
+                "item": "https://chunkkeel.ahmershah.dev/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Documentation",
+                "item": "https://chunkkeel.ahmershah.dev/docs"
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body class="marketing docs-page">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="public-header shell">
+      <a class="brand" href="/" aria-label="Chunkkeel home"
+        ><img src="/assets/mark.svg" alt="" width="32" height="32" /><span
+          >chunkkeel<span class="brand-period">.</span></span
+        ></a
+      >
+      <nav aria-label="Main navigation">
+        <a href="/docs" aria-current="page">Documentation</a
+        ><a class="nav-console" href="/console"
+          >Open console <span aria-hidden="true">↗</span></a
+        >
+      </nav>
+    </header>
+    <main class="shell docs-layout" id="main">
+      <aside class="docs-sidebar">
+        <nav aria-label="On this page">
+          <a href="#start">Getting started</a
+          ><a href="#storage">Storage model</a
+          ><a href="#consistency">Consistency &amp; recovery</a
+          ><a href="#api">HTTP API</a
+          ><a href="#security">Security &amp; limits</a>
+        </nav>
+      </aside>
+      <article class="docs-content">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="/">Home</a><span aria-hidden="true">/</span
+          ><span aria-current="page">Documentation</span>
+        </nav>
+        <h1>Documentation</h1>
+        <p class="lead">
+          A practical guide to the Chunkkeel object storage prototype.
+        </p>
+        <section id="start">
+          <h2>Getting started</h2>
+          <p>
+            Run with Java 21 and Maven. Set a strong operator password in the
+            environment, then start the service. The local server listens on
+            127.0.0.1 by default.
+          </p>
+          <pre><code>mvn verify
+mvn spring-boot:run</code></pre>
+          <p>
+            Sign in to the <a href="/console">console</a> using
+            <code>operator</code> and your configured
+            <code>CHUNKKEEL_ADMIN_PASSWORD</code>. Choose a file (up to 64 MiB),
+            give it an object name, and upload it. Each successful upload
+            creates an immutable version.
+          </p>
+        </section>
+        <section id="storage">
+          <h2>Storage model</h2>
+          <p>
+            Files use 256 KiB fixed chunks by default, or content-defined chunks
+            between 64 and 256 KiB. SHA-256 covers the namespace and bytes,
+            allowing deduplication within each namespace. A manifest records the
+            chunk order, sizes, whole-file checksum, and Merkle root.
+          </p>
+          <dl class="definition-list">
+            <dt>B+ tree</dt>
+            <dd>
+              Ordered metadata index with persisted B+ tree pages, linked leaves
+              and checksummed, atomic manifest snapshots.
+            </dd>
+            <dt>Consistent hash ring</dt>
+            <dd>
+              64 virtual positions per available node, two distinct replica
+              destinations.
+            </dd>
+            <dt>Version history</dt>
+            <dd>
+              Every write carries its expected version and operation UUID.
+              Deletes create tombstones. Restore creates a new version referring
+              to verified historical chunks.
+            </dd>
+            <dt>Cache</dt>
+            <dd>
+              Selectable LRU or LFU metadata caching, with a Bloom membership
+              hint and commit-time invalidation.
+            </dd>
+          </dl>
+        </section>
+        <section id="consistency">
+          <h2>Consistency &amp; recovery</h2>
+          <p>
+            The coordinator serializes operations and publishes metadata only
+            after both target replica writes finish. Reads reconstruct and
+            verify the entire object, falling back to verified online copies.
+            One process owns the data directory.
+          </p>
+          <p>
+            Local nodes use separate directories in one process, or run as
+            independent HTTP services on a private network. The default cluster
+            has three nodes, with support for two to eight. Use operator node
+            controls to simulate outages, then repair verified chunks and
+            relocate excess replicas to the current placement. Scheduled scrub
+            batches verify integrity and quarantine corrupt copies. Prune older
+            versions explicitly before collecting unreferenced replicas.
+          </p>
+        </section>
+        <section id="api">
+          <h2>HTTP API</h2>
+          <p>
+            Authenticate with the configured account. Browser requests use a
+            session and CSRF token. HTTP Basic clients must obtain
+            <code>GET /api/csrf</code>, preserve its session cookie and include
+            the returned token header on mutations.
+          </p>
+          <div
+            class="table-scroll"
+            tabindex="0"
+            role="region"
+            aria-label="HTTP API routes"
+          >
+            <table class="docs-table">
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th>Route</th>
+                  <th>Purpose</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>GET</td>
+                  <td><code>/api/overview</code></td>
+                  <td>Replica and namespace metrics</td>
+                </tr>
+                <tr>
+                  <td>GET</td>
+                  <td><code>/api/objects</code></td>
+                  <td>Search and paginated listing</td>
+                </tr>
+                <tr>
+                  <td>POST</td>
+                  <td><code>/api/objects</code></td>
+                  <td>Multipart upload (name, expected, operation, file)</td>
+                </tr>
+                <tr>
+                  <td>POST</td>
+                  <td><code>/api/uploads</code></td>
+                  <td>
+                    Start or resume a checksummed upload (name, expected,
+                    operation, size, sha256)
+                  </td>
+                </tr>
+                <tr>
+                  <td>GET / PUT / DELETE</td>
+                  <td><code>/api/uploads/{id}</code></td>
+                  <td>
+                    Inspect the current offset, send a part (up to 4 MiB), or
+                    cancel
+                  </td>
+                </tr>
+                <tr>
+                  <td>POST</td>
+                  <td><code>/api/uploads/{id}/complete</code></td>
+                  <td>
+                    Verify the complete staged file and commit its manifest
+                  </td>
+                </tr>
+                <tr>
+                  <td>GET</td>
+                  <td><code>/api/versions</code></td>
+                  <td>Version history by name</td>
+                </tr>
+                <tr>
+                  <td>GET</td>
+                  <td><code>/api/objects/proof</code></td>
+                  <td>Inspect an individual chunk's Merkle proof</td>
+                </tr>
+                <tr>
+                  <td>GET</td>
+                  <td><code>/api/download</code></td>
+                  <td>
+                    Download by name and optional version, byte range supported
+                  </td>
+                </tr>
+                <tr>
+                  <td>POST</td>
+                  <td><code>/api/download-link</code></td>
+                  <td>
+                    Issue a five-minute signed link for one immutable version
+                  </td>
+                </tr>
+                <tr>
+                  <td>POST</td>
+                  <td><code>/api/objects/delete</code></td>
+                  <td>Create a tombstone</td>
+                </tr>
+                <tr>
+                  <td>POST</td>
+                  <td><code>/api/objects/restore</code></td>
+                  <td>Restore a historical version</td>
+                </tr>
+                <tr>
+                  <td>POST</td>
+                  <td><code>/api/objects/prune</code></td>
+                  <td>
+                    Remove older manifest versions, preserving latest versions
+                  </td>
+                </tr>
+                <tr>
+                  <td>POST</td>
+                  <td><code>/api/repair</code></td>
+                  <td>Verify and restore target replicas</td>
+                </tr>
+                <tr>
+                  <td>GET / POST</td>
+                  <td><code>/api/scrub</code></td>
+                  <td>Inspect scheduled verification or run a bounded batch</td>
+                </tr>
+                <tr>
+                  <td>GET</td>
+                  <td><code>/api/nodes/capacity</code></td>
+                  <td>Operator-only disk capacity</td>
+                </tr>
+                <tr>
+                  <td>POST</td>
+                  <td><code>/api/garbage-collection</code></td>
+                  <td>Collect unreferenced replicas</td>
+                </tr>
+                <tr>
+                  <td>POST</td>
+                  <td><code>/api/nodes/{node}</code></td>
+                  <td>Operator-only node state simulation</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section id="security">
+          <h2>Security &amp; limits</h2>
+          <p>
+            Accounts have isolated namespaces. Files are opaque bytes, served as
+            attachments without execution. Requests have size, history, quota,
+            and rate limits. Credentials come from environment variables. Deploy
+            behind trusted HTTPS with secure cookies enabled. Keep the data
+            directory private and back it up while the engine is stopped.
+          </p>
+          <p>
+            Resumable upload sessions are scoped to an account and expire after
+            one hour of inactivity. Acknowledged parts survive network
+            interruptions and coordinator restarts. A configured ClamAV service
+            must return a clean verdict before publication. See the repository
+            for architectural limits, the threat model and verification
+            requirements.
+          </p>
+          <a class="text-link" href="https://github.com/ahmershahdev/chunkkeel"
+            >View source and engineering notes ↗</a
+          >
+        </section>
+      </article>
+    </main>
+    <footer class="public-footer shell">
+      <a class="brand" href="/"
+        ><img src="/assets/mark.svg" alt="" width="25" height="25" /><span
+          >chunkkeel<span class="brand-period">.</span></span
+        ></a
+      ><span>Apache-2.0</span
+      ><a href="https://github.com/ahmershahdev/chunkkeel"
+        >Source on GitHub ↗</a
+      >
+    </footer>
+  </body>
+</html>
