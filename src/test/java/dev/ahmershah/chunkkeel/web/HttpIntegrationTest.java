@@ -1,7 +1,10 @@
 package dev.ahmershah.chunkkeel.web;
 
+import dev.ahmershah.chunkkeel.engine.Content;
+import jakarta.servlet.MultipartConfigElement;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -26,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class HttpIntegrationTest {
     @LocalServerPort int port;
+    @Autowired MultipartConfigElement multipartConfig;
     @TempDir static Path data;
     static final String OPERATOR_PASSWORD = UUID.randomUUID().toString();
     static final String CLIENT_PASSWORD = UUID.randomUUID().toString();
@@ -39,6 +43,9 @@ class HttpIntegrationTest {
 
     @Test
     void publicDiscoveryPrivateConsoleAndScopedStorageLifecycle() throws Exception {
+        assertEquals(Content.MAX_OBJECT_BYTES, multipartConfig.getMaxFileSize());
+        assertEquals(Content.MAX_OBJECT_BYTES + 1024L * 1024, multipartConfig.getMaxRequestSize());
+        assertEquals(0, multipartConfig.getFileSizeThreshold());
         try (var anonymous = client(); var operator = client(); var storageClient = client()) {
             var home = send(anonymous, request("/", null).GET());
             assertEquals(200, home.statusCode());

@@ -1,9 +1,11 @@
 package dev.ahmershah.chunkkeel;
 
+import dev.ahmershah.chunkkeel.engine.Content;
 import dev.ahmershah.chunkkeel.engine.StorageEngine;
 import dev.ahmershah.chunkkeel.engine.NodeServer;
 import dev.ahmershah.chunkkeel.web.StorageCli;
 import dev.ahmershah.chunkkeel.web.HealthProbe;
+import jakarta.servlet.MultipartConfigElement;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -49,5 +51,12 @@ public class ChunkkeelApplication {
                                 @Value("${chunkkeel.local-node-count}") int localNodes) throws IOException {
         List<URI> nodes = nodeUrls.isBlank() ? List.of() : Arrays.stream(nodeUrls.split(",", -1)).map(String::trim).map(URI::create).toList();
         return new StorageEngine(Path.of(dataDirectory), nodes, token, cachePolicy, chunking, localNodes);
+    }
+
+    @Bean
+    MultipartConfigElement multipartConfig() {
+        // Allow form overhead beyond the object limit and spool multipart data to disk.
+        return new MultipartConfigElement("", Content.MAX_OBJECT_BYTES,
+                Content.MAX_OBJECT_BYTES + 1024L * 1024, 0);
     }
 }
