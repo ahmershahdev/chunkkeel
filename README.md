@@ -1,8 +1,10 @@
-# Chunkkeel
+<p align="center">
+  <img src="src/main/resources/static/assets/mark.svg" width="88" height="88" alt="Chunkkeel storage mark" />
+</p>
+<h1 align="center">Chunkkeel</h1>
+<p align="center"><strong>Content-addressed object storage and integrity engine</strong></p>
 
-![Chunkkeel, content-addressed object storage](src/main/resources/static/assets/social.png)
-
-Chunkkeel is a Java 21 object storage prototype that makes content identity, deduplication, replica placement and integrity recovery observable through a browser console and command-line client.
+Chunkkeel is a Java 21 content-addressed object storage engine prototype. It combines custom persistent B+ tree indexing, namespace-scoped deduplication, consistent-hash replica placement, and Merkle integrity verification with an authenticated browser console and Java CLI.
 
 The coordinator stores immutable version manifests, maintains a custom persistent B+ tree metadata index and places SHA-256-addressed chunks on two to eight storage nodes. Run the nodes in the coordinator process for local development, or use the independent HTTP node processes in Docker Compose.
 
@@ -14,7 +16,75 @@ The coordinator stores immutable version manifests, maintains a custom persisten
 - Replica integrity inspection, bounded scheduled scrubs, corrupt-copy quarantine, repair and relocation, node outage simulation, and reachability-based garbage collection.
 - Checksummed metadata snapshots with fixed-size B+ tree pages, selectable LRU/LFU metadata caching, a Bloom membership hint and commit-time invalidation.
 - Authenticated browser console and Java HTTP CLI, account-scoped namespaces, operator-only node management, CSRF, nonce CSP, rate limits and bounded request sizes.
-- Responsive public documentation, canonical metadata, JSON-LD, sitemap, robots policy and LLM discovery files for `chunkkeel.ahmershah.dev`.
+- Responsive public documentation, canonical metadata, JSON-LD, sitemap, robots policy and LLM discovery files. The configured canonical domain is `chunkkeel.ahmershah.dev`; the application runs locally for this release.
+
+## Technology stack
+
+| Layer | Implementation |
+|---|---|
+| Runtime and API | Java 21, Spring Boot 4, Spring MVC, Spring Security |
+| Storage | Custom persistent B+ tree, checksummed metadata snapshots, content-addressed replica files |
+| Algorithms | Consistent hashing, Merkle trees, fixed/rolling chunking, Bloom filter, LRU/LFU, Huffman |
+| Interface | Server-rendered HTML, CSS, browser JavaScript, Java HTTP CLI |
+| Local infrastructure | Docker Compose, one coordinator, three independent replica nodes, optional ClamAV |
+| Verification | JUnit Jupiter, JaCoCo, PIT, JMH, Playwright, axe, Istanbul |
+
+## Architecture
+
+```mermaid
+flowchart TB
+    Browser[Browser console] --> API[Spring MVC / Security]
+    CLI[Java CLI] --> API
+    API --> Uploads[Resumable uploads]
+    API --> Engine[Storage engine]
+    Uploads --> Engine
+    Engine --> Metadata[(Checksummed B+ tree snapshot)]
+    Engine --> Cache[LRU or LFU metadata cache]
+    Maintenance[Scheduled integrity scrub] --> Engine
+    Engine --> Ring[Consistent hash ring]
+    Engine --> Transport[Replica node transport]
+    subgraph Replicas[Independent replica processes]
+        Node1[keel-01]
+        Node2[keel-02]
+        Node3[keel-03]
+    end
+    Transport --> Node1
+    Transport --> Node2
+    Transport --> Node3
+    Node1 --> Data1[(Replica files)]
+    Node2 --> Data2[(Replica files)]
+    Node3 --> Data3[(Replica files)]
+```
+
+Local mode runs replica storage inside one process. Compose runs the same engine with three independent, authenticated HTTP replica processes. The coordinator commits a version after two distinct replica writes succeed.
+
+### Logical data model
+
+```mermaid
+erDiagram
+    NAMESPACE ||--o{ OBJECT : owns
+    OBJECT ||--|{ MANIFEST : retains
+    MANIFEST ||--o{ CHUNK_REFERENCE : orders
+    CHUNK ||--o{ CHUNK_REFERENCE : referenced_by
+    CHUNK ||--o{ REPLICA : stored_as
+    NODE ||--o{ REPLICA : holds
+    MANIFEST {
+        long version
+        uuid operation
+        timestamp created
+        long size
+        string sha256
+        string merkleRoot
+        boolean deleted
+        long restoredFrom
+    }
+    CHUNK_REFERENCE {
+        string chunkId
+        int size
+    }
+```
+
+The data model describes namespace-scoped metadata and replica files. Object histories and ordered chunk references are persisted in a checksummed binary snapshot rather than a relational database. See the [complete architecture, UML and commit sequence](docs/ARCHITECTURE.md) and [algorithm contracts](docs/ALGORITHMS.md).
 
 ## Quick start
 
@@ -61,7 +131,7 @@ The management port is bound to loopback. Node ports are reachable only from the
 
 ## Command-line client
 
-Build the executable JAR with `bash ./mvnw package` (`mvnw.cmd package` on Windows). Supply `CHUNKKEEL_URL`, `CHUNKKEEL_USER` and `CHUNKKEEL_PASSWORD` through the environment. The CLI defaults to loopback and user `operator`.
+Build the executable JAR with `bash ./mvnw package` (`./mvnw.cmd package` on Windows). Supply `CHUNKKEEL_URL`, `CHUNKKEEL_USER` and `CHUNKKEEL_PASSWORD` through the environment. The CLI defaults to loopback and user `operator`.
 
 ```bash
 java -jar target/chunkkeel-0.1.0.jar --cli help
@@ -90,11 +160,26 @@ The expected version is 0 for a new object and the latest version number for a r
 | `CHUNKKEEL_SCRUB_ENABLED` | `true` |
 | `CHUNKKEEL_SCRUB_INTERVAL_MS` / `CHUNKKEEL_SCRUB_BATCH` | `60000` / `16` chunks per scheduled batch |
 | `CHUNKKEEL_SCANNER_HOST` / `CHUNKKEEL_SCANNER_PORT` | Optional trusted ClamAV clamd service / `3310`; fail closed when configured |
+| `CHUNKKEEL_HOST_PORT` | `8080`, Compose loopback host port |
 | `CHUNKKEEL_NODE_TOKEN` | Required for remote nodes, same random token across the private cluster |
 | `CHUNKKEEL_NODE_BIND` / `CHUNKKEEL_NODE_PORT` | `127.0.0.1` / `9090` for `--node` processes |
 | `CHUNKKEEL_NODE_DATA` | `./data/node` for an independent node |
 
 ## Verification
+
+The first local release has recorded the following results. Both branch gates cover all measured decision outcomes in the authored application code.
+
+| Verified gate | Result |
+|---|---:|
+| Java branch coverage | **100% (1,368 / 1,368)** |
+| Browser JavaScript branch coverage | **100% (258 / 258)** |
+| JUnit tests | 66 passed |
+| Core algorithm mutation detection | 409 / 413 (99.03%) |
+| JMH benchmark configurations | 28 completed |
+| Concurrent client lifecycles | 5 / 5 and 10 / 10 |
+| Restored Compose backup | 30 / 30 retained versions verified |
+
+[Release evidence and raw reports](docs/verification/release-summary.json) · [Full quality report](docs/QUALITY.md) · [Benchmark chart](docs/benchmarks/full.png)
 
 ```bash
 bash ./mvnw verify
@@ -108,18 +193,19 @@ On Windows, run `.\scripts\benchmark.ps1 -Smoke` for a short JMH run or omit `-S
 
 For browser verification against a dedicated loopback instance, run `npm ci`, `npx playwright install chromium firefox webkit`, then `npm run test:browser` with `CHUNKKEEL_PASSWORD` and optional `CHUNKKEEL_URL` configured. The test creates synthetic fixtures and verifies responsive layouts, resumable transfer, downloaded bytes, and accessibility with axe.
 
-For a complete branch coverage check, run `mvnw.cmd -Prelease-verification verify` (or `bash ./mvnw -Prelease-verification verify`) and `npm run test:coverage`. Istanbul instruments the actual console script in Chromium with controlled API fixtures, including failure and race scenarios. Set `CHUNKKEEL_BRANCH_COVERAGE=true` on real-browser verification to collect additional end-to-end branch evidence.
+For a complete branch coverage check, run `./mvnw.cmd -Prelease-verification verify` (or `bash ./mvnw -Prelease-verification verify`) and `npm run test:coverage`. Istanbul instruments the actual console script in Chromium with controlled API fixtures, including failure and race scenarios. Set `CHUNKKEEL_BRANCH_COVERAGE=true` on real-browser verification to collect additional end-to-end branch evidence.
 
 ## Interface screenshots
 
-Captured from the running application with synthetic test files. The console's displayed metrics are actual engine results for those fixtures.
+The screenshots show the running application with synthetic storage fixtures.
 
-| Landing page | Storage console |
+| Public landing page | Storage overview |
 |---|---|
-| ![Desktop Chunkkeel landing page and manifest replica diagram](docs/screenshots/home-desktop.png) | ![Desktop storage overview and object listing](docs/screenshots/console-desktop.png) |
-| ![Mobile Chunkkeel landing page](docs/screenshots/home-mobile.png) | ![Mobile storage overview with compact navigation and capacity metrics](docs/screenshots/console-mobile.png) |
+| ![Chunkkeel desktop landing page with content-addressed storage diagram](docs/screenshots/home-desktop.png) | ![Storage console with verified capacity and object version metrics](docs/screenshots/console-desktop.png) |
+| **Replica topology** | **Dark appearance** |
+| ![Replica health, placement and repair operations in the storage console](docs/screenshots/replicas-desktop.png) | ![Chunkkeel storage console in dark appearance](docs/screenshots/console-dark.png) |
 
-[Dark appearance](docs/screenshots/console-dark.png) · [Tablet](docs/screenshots/console-tablet.png) · [Replica topology](docs/screenshots/replicas-desktop.png) · [Mobile objects](docs/screenshots/objects-mobile.png) · [Mobile replica health](docs/screenshots/replicas-mobile.png) · [Replacement upload](docs/screenshots/upload-mobile.png) · [Merkle proof](docs/screenshots/version-mobile.png)
+[Mobile landing](docs/screenshots/home-mobile.png) · [Mobile console](docs/screenshots/console-mobile.png) · [Tablet layout](docs/screenshots/console-tablet.png) · [Mobile replica health](docs/screenshots/replicas-mobile.png) · [Resumable upload](docs/screenshots/upload-mobile.png)
 
 ## Engineering documentation
 
@@ -130,7 +216,8 @@ Captured from the running application with synthetic test files. The console's d
 - [Quality and verification](docs/QUALITY.md)
 - [Product design](docs/DESIGN.md)
 - [Delivery roadmap](docs/ROADMAP.md)
-- [Wiki source](docs/wiki/README.md)
+- [Engineering wiki](https://github.com/ahmershahdev/chunkkeel/wiki)
+- [LLM discovery index](llms.txt) and [complete machine-readable reference](llms-full.txt)
 
 The implementation uses one coordinator and a bounded metadata snapshot. It supports independent node processes, but multi-coordinator consensus and production-grade disaster recovery remain outside this prototype. Keep the data directories private, use HTTPS for any non-local service, and make consistent offline backups of all four volumes.
 

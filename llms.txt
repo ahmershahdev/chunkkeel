@@ -1,12 +1,25 @@
 # Chunkkeel
 
-> Java 21 content-addressed object storage and integrity engine prototype. Chunkkeel supports local and independent HTTP replica nodes, verified chunks, immutable versions, and an authenticated storage console and CLI.
+> Java 21 content-addressed object storage and integrity engine prototype with a custom persistent B+ tree, namespace-scoped deduplication, consistent-hash replica placement, Merkle verification, an authenticated responsive browser console and a Java CLI.
 
-## Public documentation
+Chunkkeel 0.1.0 is a local, reproducible storage engine. It supports fixed and rolling chunking, immutable versions, resumable uploads, signed downloads, replica repair, garbage collection and independent Docker replica processes. The verified application has 100% measured Java and browser-script branch coverage.
 
-- [Overview](https://chunkkeel.ahmershah.dev/): project purpose and engine concepts.
-- [Documentation](https://chunkkeel.ahmershah.dev/docs): setup, storage model, consistency, recovery, API and security limits.
-- [Complete reference](https://chunkkeel.ahmershah.dev/llms-full.txt): implementation and operating notes.
-- [Source repository](https://github.com/ahmershahdev/chunkkeel): source, tests, architecture, license and roadmap.
+## Project and documentation
 
-The `/console` and `/api/` routes are excluded from public discovery. Storage APIs require account authentication or, for a single signed download, a valid short-lived token. The prototype uses one coordinator and two to eight replica nodes, with three by default.
+- [Source repository and quick start](https://github.com/ahmershahdev/chunkkeel): setup, features, stack, diagrams, screenshots, license and test commands.
+- [Engineering wiki](https://github.com/ahmershahdev/chunkkeel/wiki): organized guides and architecture.
+- [Complete machine-readable reference](https://raw.githubusercontent.com/ahmershahdev/chunkkeel/main/llms-full.txt): usage, storage model, API, algorithms, security and verification.
+- [Release downloads](https://github.com/ahmershahdev/chunkkeel/releases): versioned source and release notes.
+
+## Engineering reference
+
+- [Architecture and logical ERD](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ARCHITECTURE.md): coordinator, replica processes, persistence, class relationships, consistency and recovery.
+- [HTTP API](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/API.md): authentication, transfer contracts, version lifecycle, ranges and errors.
+- [Algorithms and complexity](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ALGORITHMS.md): B+ tree, hash ring, Merkle tree, caches, Bloom filter and compression.
+- [Security engineering](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/SECURITY-ENGINEERING.md): authorization, CSRF, CSP, abuse controls, integrity and operational boundaries.
+- [Quality and verification](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/QUALITY.md): branch coverage, mutation, browser verification, workloads, failure recovery and benchmarks.
+- [Release evidence](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/release-summary.json): recorded machine-readable verification results.
+
+## Public routes
+
+The application serves `/` and `/docs` locally. The configured canonical domain is `https://chunkkeel.ahmershah.dev`; version 0.1.0 is distributed for local use without a hosted application. The `/console`, `/login`, `/api/` and `/health` routes are excluded from public indexing. Storage operations require a scoped account or an authorized short-lived signed download link.

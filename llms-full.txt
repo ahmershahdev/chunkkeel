@@ -1,11 +1,10 @@
 # Chunkkeel complete reference
 
-> Canonical public documentation: https://chunkkeel.ahmershah.dev/docs
+> Source and public engineering documentation: https://github.com/ahmershahdev/chunkkeel. The local application has the configured canonical domain https://chunkkeel.ahmershah.dev.
 
-# Chunkkeel
+## Project overview
 
-
-Chunkkeel is a Java 21 object storage prototype that makes content identity, deduplication, replica placement and integrity recovery observable through a browser console and command-line client.
+Chunkkeel is a Java 21 content-addressed object storage engine prototype. It combines custom persistent B+ tree indexing, namespace-scoped deduplication, consistent-hash replica placement, and Merkle integrity verification with an authenticated browser console and Java CLI.
 
 The coordinator stores immutable version manifests, maintains a custom persistent B+ tree metadata index and places SHA-256-addressed chunks on two to eight storage nodes. Run the nodes in the coordinator process for local development, or use the independent HTTP node processes in Docker Compose.
 
@@ -17,7 +16,75 @@ The coordinator stores immutable version manifests, maintains a custom persisten
 - Replica integrity inspection, bounded scheduled scrubs, corrupt-copy quarantine, repair and relocation, node outage simulation, and reachability-based garbage collection.
 - Checksummed metadata snapshots with fixed-size B+ tree pages, selectable LRU/LFU metadata caching, a Bloom membership hint and commit-time invalidation.
 - Authenticated browser console and Java HTTP CLI, account-scoped namespaces, operator-only node management, CSRF, nonce CSP, rate limits and bounded request sizes.
-- Responsive public documentation, canonical metadata, JSON-LD, sitemap, robots policy and LLM discovery files for `chunkkeel.ahmershah.dev`.
+- Responsive public documentation, canonical metadata, JSON-LD, sitemap, robots policy and LLM discovery files. The configured canonical domain is `chunkkeel.ahmershah.dev`; the application runs locally for this release.
+
+## Technology stack
+
+| Layer | Implementation |
+|---|---|
+| Runtime and API | Java 21, Spring Boot 4, Spring MVC, Spring Security |
+| Storage | Custom persistent B+ tree, checksummed metadata snapshots, content-addressed replica files |
+| Algorithms | Consistent hashing, Merkle trees, fixed/rolling chunking, Bloom filter, LRU/LFU, Huffman |
+| Interface | Server-rendered HTML, CSS, browser JavaScript, Java HTTP CLI |
+| Local infrastructure | Docker Compose, one coordinator, three independent replica nodes, optional ClamAV |
+| Verification | JUnit Jupiter, JaCoCo, PIT, JMH, Playwright, axe, Istanbul |
+
+## Architecture
+
+```mermaid
+flowchart TB
+    Browser[Browser console] --> API[Spring MVC / Security]
+    CLI[Java CLI] --> API
+    API --> Uploads[Resumable uploads]
+    API --> Engine[Storage engine]
+    Uploads --> Engine
+    Engine --> Metadata[(Checksummed B+ tree snapshot)]
+    Engine --> Cache[LRU or LFU metadata cache]
+    Maintenance[Scheduled integrity scrub] --> Engine
+    Engine --> Ring[Consistent hash ring]
+    Engine --> Transport[Replica node transport]
+    subgraph Replicas[Independent replica processes]
+        Node1[keel-01]
+        Node2[keel-02]
+        Node3[keel-03]
+    end
+    Transport --> Node1
+    Transport --> Node2
+    Transport --> Node3
+    Node1 --> Data1[(Replica files)]
+    Node2 --> Data2[(Replica files)]
+    Node3 --> Data3[(Replica files)]
+```
+
+Local mode runs replica storage inside one process. Compose runs the same engine with three independent, authenticated HTTP replica processes. The coordinator commits a version after two distinct replica writes succeed.
+
+### Logical data model
+
+```mermaid
+erDiagram
+    NAMESPACE ||--o{ OBJECT : owns
+    OBJECT ||--|{ MANIFEST : retains
+    MANIFEST ||--o{ CHUNK_REFERENCE : orders
+    CHUNK ||--o{ CHUNK_REFERENCE : referenced_by
+    CHUNK ||--o{ REPLICA : stored_as
+    NODE ||--o{ REPLICA : holds
+    MANIFEST {
+        long version
+        uuid operation
+        timestamp created
+        long size
+        string sha256
+        string merkleRoot
+        boolean deleted
+        long restoredFrom
+    }
+    CHUNK_REFERENCE {
+        string chunkId
+        int size
+    }
+```
+
+The data model describes namespace-scoped metadata and replica files. Object histories and ordered chunk references are persisted in a checksummed binary snapshot rather than a relational database. See the [complete architecture, UML and commit sequence](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ARCHITECTURE.md) and [algorithm contracts](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ALGORITHMS.md).
 
 ## Quick start
 
@@ -64,7 +131,7 @@ The management port is bound to loopback. Node ports are reachable only from the
 
 ## Command-line client
 
-Build the executable JAR with `bash ./mvnw package` (`mvnw.cmd package` on Windows). Supply `CHUNKKEEL_URL`, `CHUNKKEEL_USER` and `CHUNKKEEL_PASSWORD` through the environment. The CLI defaults to loopback and user `operator`.
+Build the executable JAR with `bash ./mvnw package` (`./mvnw.cmd package` on Windows). Supply `CHUNKKEEL_URL`, `CHUNKKEEL_USER` and `CHUNKKEEL_PASSWORD` through the environment. The CLI defaults to loopback and user `operator`.
 
 ```bash
 java -jar target/chunkkeel-0.1.0.jar --cli help
@@ -93,11 +160,26 @@ The expected version is 0 for a new object and the latest version number for a r
 | `CHUNKKEEL_SCRUB_ENABLED` | `true` |
 | `CHUNKKEEL_SCRUB_INTERVAL_MS` / `CHUNKKEEL_SCRUB_BATCH` | `60000` / `16` chunks per scheduled batch |
 | `CHUNKKEEL_SCANNER_HOST` / `CHUNKKEEL_SCANNER_PORT` | Optional trusted ClamAV clamd service / `3310`; fail closed when configured |
+| `CHUNKKEEL_HOST_PORT` | `8080`, Compose loopback host port |
 | `CHUNKKEEL_NODE_TOKEN` | Required for remote nodes, same random token across the private cluster |
 | `CHUNKKEEL_NODE_BIND` / `CHUNKKEEL_NODE_PORT` | `127.0.0.1` / `9090` for `--node` processes |
 | `CHUNKKEEL_NODE_DATA` | `./data/node` for an independent node |
 
 ## Verification
+
+The first local release has recorded the following results. Both branch gates cover all measured decision outcomes in the authored application code.
+
+| Verified gate | Result |
+|---|---:|
+| Java branch coverage | **100% (1,368 / 1,368)** |
+| Browser JavaScript branch coverage | **100% (258 / 258)** |
+| JUnit tests | 66 passed |
+| Core algorithm mutation detection | 409 / 413 (99.03%) |
+| JMH benchmark configurations | 28 completed |
+| Concurrent client lifecycles | 5 / 5 and 10 / 10 |
+| Restored Compose backup | 30 / 30 retained versions verified |
+
+[Release evidence and raw reports](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/release-summary.json) · [Full quality report](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/QUALITY.md) · [Benchmark chart](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/benchmarks/full.png)
 
 ```bash
 bash ./mvnw verify
@@ -111,7 +193,7 @@ On Windows, run `.\scripts\benchmark.ps1 -Smoke` for a short JMH run or omit `-S
 
 For browser verification against a dedicated loopback instance, run `npm ci`, `npx playwright install chromium firefox webkit`, then `npm run test:browser` with `CHUNKKEEL_PASSWORD` and optional `CHUNKKEEL_URL` configured. The test creates synthetic fixtures and verifies responsive layouts, resumable transfer, downloaded bytes, and accessibility with axe.
 
-For a complete branch coverage check, run `mvnw.cmd -Prelease-verification verify` (or `bash ./mvnw -Prelease-verification verify`) and `npm run test:coverage`. Istanbul instruments the actual console script in Chromium with controlled API fixtures, including failure and race scenarios. Set `CHUNKKEEL_BRANCH_COVERAGE=true` on real-browser verification to collect additional end-to-end branch evidence.
+For a complete branch coverage check, run `./mvnw.cmd -Prelease-verification verify` (or `bash ./mvnw -Prelease-verification verify`) and `npm run test:coverage`. Istanbul instruments the actual console script in Chromium with controlled API fixtures, including failure and race scenarios. Set `CHUNKKEEL_BRANCH_COVERAGE=true` on real-browser verification to collect additional end-to-end branch evidence.
 
 ## Engineering documentation
 
@@ -122,7 +204,8 @@ For a complete branch coverage check, run `mvnw.cmd -Prelease-verification verif
 - [Quality and verification](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/QUALITY.md)
 - [Product design](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/DESIGN.md)
 - [Delivery roadmap](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ROADMAP.md)
-- [Wiki source](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/wiki/README.md)
+- [Engineering wiki](https://github.com/ahmershahdev/chunkkeel/wiki)
+- [LLM discovery index](https://github.com/ahmershahdev/chunkkeel/blob/main/llms.txt) and [complete machine-readable reference](https://github.com/ahmershahdev/chunkkeel/blob/main/llms-full.txt)
 
 The implementation uses one coordinator and a bounded metadata snapshot. It supports independent node processes, but multi-coordinator consensus and production-grade disaster recovery remain outside this prototype. Keep the data directories private, use HTTPS for any non-local service, and make consistent offline backups of all four volumes.
 
@@ -136,22 +219,28 @@ The implementation uses one coordinator and a bounded metadata snapshot. It supp
 The implementation is a Java 21 modular monolith with optional independent replica processes. The engine package is framework-independent. Spring Boot adapters handle HTTP, authentication and server-rendered pages, while the browser and CLI use the same HTTP API.
 
 ```mermaid
-flowchart TD
-    Browser[Browser console] --> API[Spring MVC API]
+flowchart TB
+    Browser[Browser console] --> API[Spring MVC / Security]
     CLI[Java CLI] --> API
-    API --> Auth[Spring Security]
-    Auth --> Engine[StorageEngine]
-    Engine --> Index[BPlusTree, LRU/LFU and Bloom hint]
-    Engine --> Metadata[Checksummed metadata pages]
-    Engine --> Maintenance[Bounded integrity scrub]
-    API --> Staging[Durable staged uploads]
-    Engine --> Ring[HashRing]
-    Ring --> A[keel-01]
-    Ring --> B[keel-02]
-    Ring --> C[keel-03]
-    A --> AStore[(Replica files)]
-    B --> BStore[(Replica files)]
-    C --> CStore[(Replica files)]
+    API --> Uploads[Resumable uploads]
+    API --> Engine[Storage engine]
+    Uploads --> Engine
+    Engine --> Metadata[(Checksummed B+ tree snapshot)]
+    Engine --> Cache[LRU or LFU metadata cache]
+    Maintenance[Scheduled integrity scrub] --> Engine
+    Engine --> Ring[Consistent hash ring]
+    Engine --> Transport[Replica node transport]
+    subgraph Replicas[Independent replica processes]
+        Node1[keel-01]
+        Node2[keel-02]
+        Node3[keel-03]
+    end
+    Transport --> Node1
+    Transport --> Node2
+    Transport --> Node3
+    Node1 --> Data1[(Replica files)]
+    Node2 --> Data2[(Replica files)]
+    Node3 --> Data3[(Replica files)]
 ```
 
 In local mode, `ReplicaNode.Local` stores each node under a separate directory. In network mode, `RemoteReplicaNode` calls `NodeServer` over configured HTTP(S) origins on a private network. The coordinator never accepts a user-supplied node address. Node requests use a configured bearer token. Production networks require secure transport and credential management.
@@ -364,3 +453,82 @@ The tests use fixed random seeds, ordered-map reference comparisons, page reload
 - Optional ClamAV `INSTREAM` scanning uses a configured, trusted service endpoint. Only a clean result permits upload publication. Set the scanner's `StreamMaxLength` and file scanning limit to support the 64 MiB object limit, and maintain current virus definitions. Staged bytes remain private, and corrupt replica files move into bounded namespace-specific quarantine.
 
 The prototype has fixed configured accounts and private object storage. Account recovery/MFA, maintained current scanner definitions, encrypted volumes, centralized logging, distributed rate limiting, and independently audited production controls still require further work or infrastructure. The scanner passed protocol fixtures and a local ClamAV test with bundled signatures. The following threat model lists broader release objectives.
+
+
+
+# Complete verification, benchmarks and release evidence
+
+## Current verification
+
+Run `./mvnw verify` (Windows: `./mvnw.cmd verify`) with Java 21. The build executes JUnit tests against the first-party algorithms, storage engine, HTTP replica transport and Spring MVC/Security integration. Test resources use isolated temporary directories and randomly generated credentials. JaCoCo reports are produced under `target/site/jacoco/`.
+
+Run `./mvnw.cmd -Prelease-verification verify` or `bash ./mvnw -Prelease-verification verify` for the strict Java branch gate. Run `npm run test:coverage` after `npm ci` and Chromium installation for the independent Istanbul console branch gate. Branch coverage measures decision outcomes across authored code. Line coverage measures executed source lines, while mutation testing checks whether assertions detect deliberately introduced faults. Generated bytecode and vendor dependencies are handled by the coverage tools; no authored classes or console branches are excluded from either gate.
+
+For the local cluster checks, start the Compose stack and set `CHUNKKEEL_URL`, `CHUNKKEEL_PASSWORD` and `CHUNKKEEL_CLIENT_PASSWORD` in the shell. Run `python scripts/release-workflows.py` for five and ten isolated full-lifecycle clients, `python scripts/cluster-smoke.py` for contested conditional commits, and `python scripts/workload-smoke.py` for bounded load, stress, spike and soak. Allow the per-address rate-limit window to reset between runs. The lifecycle harness paces requests and limits concurrent staging per namespace to the supported four sessions.
+
+### Local verification evidence — December 23, 2026
+
+| Check | Observed result |
+|---|---|
+| Maven verification on Java 21 | 66 JUnit tests passed, zero failures/errors/skips, including the real ClamAV test, in a clean source export with fresh build output |
+| JaCoCo first-party Java | **100% branch coverage (1,368 of 1,368 branches)** across 66 classes; 97.5% line coverage (1,897 of 1,945). [JaCoCo report](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/jacoco.xml) · [Summary](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/jacoco-summary.json) |
+| Istanbul first-party console | **100% branch coverage (258 of 258)** in actual Chromium execution with controlled API fixtures, independently reproduced with a clean `npm ci`. Real operator and client end-to-end runs were also instrumented. Combined evidence covers 545 of 558 lines (97.67%). [Report](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/console-coverage.json) · [Summary](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/console-coverage-summary.json) |
+| Docker Compose | Coordinator and all three independent node containers healthy |
+| 5 concurrent API clients | Operator and client accounts uploaded five independent objects, all reconstructed byte-for-byte |
+| 10 competing writers | Two committed versions and eight conflicts, exactly one retained version in each participating namespace; cross-namespace read and node-management denial verified |
+| Mixed-role Docker smoke latency | Final rerun: 41 requests, p50 1,301.37 ms, p95 2,494.29 ms, p99 2,501.71 ms on the shared test machine |
+| Bounded HTTP workload | Final rerun: smoke 10/10, 5-concurrent load 40/40, 10-concurrent stress 100/100, 20-concurrent spike 20 successful and 60 rate-limited responses, then a 121.86-second soak with 60/60 successful |
+| Full concurrent storage lifecycles | Five independent cookie-authenticated clients (three operators, two clients) completed in 78.24 s. Ten independent clients (five of each role) completed in 236.49 s with namespace staging slots and fixed-window request pacing. Verified upload/replay, list, proof, range, signed link, replacement, delete, restore, prune and retained bytes. An initial ten-client attempt hit the four-session namespace limit with HTTP 503, then the paced harness succeeded. |
+| Actual node outage | Final clean-stack rerun stopped `keel-01`, detected ten under-replicated chunks, repaired ten copies with zero unavailable chunks, and returned to zero degraded chunks. Restart and reconciliation relocated ten replicas with zero unavailable chunks. |
+| Container recreation | Original fixture remained readable with its original bytes; earlier snapshot format migrated on subsequent commits |
+| Offline recovery | The engine test restored both historical versions from an independent directory. The final Compose drill archived all four stopped volumes, extracted them into fresh volumes and started an isolated four-container project with newly generated credentials. All 30 retained versions (16 operator, 14 client) and 150,986 bytes matched their recorded SHA-256 values and the original inventory digest. Scrub checked 16 chunks and repair found zero unavailable chunks. The initial restore startup rejected a token containing unsupported characters, then succeeded with a freshly generated hexadecimal token. |
+| Algorithms | Seeded split/merge/page restore, old metadata migration, LFU/Bloom, rolling boundaries, Merkle updates and proofs, Huffman round-trip |
+| Transfer security | Authenticated signed links, wrong-signature and pruned-version denial, staged restart and scanner clean/rejected/malformed protocol verdicts. The local ClamAV container accepted a clean staged file and rejected the harmless in-memory EICAR test string using bundled signatures dated December 14 |
+| Real CLI | Upload, versions, proof, list, overview, capacity, cache, download, delete, restore, prune, repair, scrub, collect and four-node control |
+| Chromium, Firefox and WebKit | Final image verified both roles in all three browsers: sign-in, upload, verified download, version history and logout. Chromium also resumed an interrupted 5 MiB upload and completed both roles through replacement, deletion, restoration and pruning. The client WebKit run was repeated successfully after an overlapping stress run caused a timeout. |
+| Responsive/accessibility | Desktop, tablet and mobile (320 and 390 pixels) had no document overflow. Landing, documentation, login, console light/dark, mobile account menu, upload and proof dialog returned zero automated axe violations in the checked states |
+| Operator console | Actual node state transitions, conditional membership epoch updates, repair, scrub, collection and cache diagnostics passed |
+| Chromium console execution coverage | Operator workflows exercised 31,186 of 35,988 source code units (86.7%); client workflows exercised 27,170 (75.5%). These are V8 execution ranges, distinct from branch coverage. [Operator](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/javascript-operator.json) · [Client](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/javascript-client.json) |
+| Public discovery | Final clean stack returned the correct canonical URLs, parseable JSON-LD and two sitemap entries, live robots and llms files, no-store page caching and a fresh CSP nonce on successive requests. Earlier login abuse check returned HTTP 429 with `Retry-After: 60`. |
+| Runtime dependency advisory check | Final [OSV](https://google.github.io/osv.dev/api/) query for 45 resolved Maven runtime packages returned zero advisories. [Query summary](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/runtime-advisories.json). The final `npm audit` reported zero vulnerabilities in 47 development dependencies |
+| Container OS scan | Trivy initially reported six high, 208 medium and 12 low package findings. The rebuilt Ubuntu runtime applied available updates. The final clean-source image scan confirmed zero high/critical, 72 medium and 11 low findings with no fix versions reported by the database. The Java package scan timed out, so Java dependency evidence comes from the separate OSV query. [Initial, patched and final image counts](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/container-security.json) |
+
+The Java and console branch gates both pass. The previous Java report contained 319 missed branch outcomes. Added tests cover invalid manifests, corrupt metadata and sessions, cross-process locks, replica faults, request budgets, scanner verdicts, malformed CLI responses, version conflicts, range semantics and concurrent downloads. Small refactors remove redundant decision checks already enforced by validated manifest and HTTP range invariants, and avoid compiler-generated resource-close branches through clearer resource lifetimes. Dependency and container vulnerability reports are advisory snapshots.
+
+The release pull request also passed the SonarCloud quality gate after aligning servlet upload limits with the engine limit, explicitly handling intentional asynchronous console calls and extracting the isolated CI browser command into a shell script. The focusable, named scrolling table regions remain keyboard-accessible. [MDN guidance for scrollable content areas](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/region_role).
+
+The M10 clean build used an isolated export of the current working source, with no existing project build output, `node_modules` or runtime data. The shared Maven dependency cache was available. All 88 application and build-input files were checked byte-for-byte against the working source. The clean build, six browser journeys, Docker lifecycle and race tests, outage recovery, backup drill, final scans and benchmark rerun are recorded in the [release verification summary](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/release-summary.json). The local evidence is ready for review. The [GitHub release](https://github.com/ahmershahdev/chunkkeel/releases) and [engineering wiki](https://github.com/ahmershahdev/chunkkeel/wiki) carry the versioned source and documentation. The application is distributed for local use.
+
+### JMH smoke run
+
+Executed `scripts/benchmark.ps1 -Smoke` using JMH 1.37, Java 21.0.13.1, Windows, Intel Core i5-7300U (2 physical cores, 4 logical processors). The shared development machine was running local Docker services. The smoke profile used 1,000 entries, one thread, one fork, one 500 ms warmup and two 500 ms measurements. These short samples demonstrate the harness and record observed values. They do not establish stable performance or superiority over reference collections.
+
+
+[Recorded JMH results](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/benchmarks/smoke.json) preserve measurement data with the workstation-specific Java executable path removed. The complete configured multi-fork suite can be run without the smoke option.
+
+### Full JMH run
+
+The final M10 rerun completed 28 configurations across 14 benchmarks, with size parameters of 1,000 and 10,000, two forks, three one-second warmup iterations, three one-second measurement iterations and a 256 MiB maximum heap. The results include B+ tree and reference tree lookup, LRU/LFU and Bloom lookup, placement, fixed/rolling chunking, hashing, Merkle root/update/proof, and Huffman/Deflate encoding on fixed-seed random chunk data. Concurrent local release checks on the shared development machine produced some wide confidence intervals. Treat the results as measured development evidence.
+
+
+[Full raw measurements and uncertainty](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/benchmarks/full.json).
+
+Run the core algorithm mutation suite with `mvnw.cmd -Pmutation-verification test-compile org.pitest:pitest-maven:mutationCoverage`. Reports are written to `target/pit-reports/`. Use `scripts/workload-smoke.py` with both configured account passwords for bounded loopback load and rate-limit observations.
+
+The initial PIT run generated 413 mutations and detected 367 (89%). After reviewing survivors and adding independent reference oracles and exact output assertions, the final run detected 409 of 413 (99.03%), including 405 killed and four timed out. Four survived and zero had no coverage. The selected algorithm classes reached 435 of 436 lines. Two survivors change Merkle parent-list preallocation without changing computed hashes. The rolling hash subtraction mutant negates the hash modulo a power of two, preserving the zero-mask chunk boundary test. The LFU survivor removes an empty-bucket unlink, which leaves a structural cleanup risk although the tested public behavior agrees with the reference. [Raw mutation report](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/mutations.xml).
+
+The runtime dependency SBOM is available as [CycloneDX 1.6 JSON](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/bom.json). The final clean-source regeneration contains 45 resolved dependencies. Regenerate with `mvnw.cmd org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom '-DincludeTestScope=false' '-DoutputFormat=json' '-Dcyclonedx.skipAttach=true'`.
+
+### Workflow and invariant traceability
+
+| Requirement | Verification |
+|---|---|
+| Ordered metadata, persistence, migration and algorithm correctness | `AlgorithmsTest`, `PersistentAlgorithmsTest` and the core PIT profile |
+| Version commit, conditional replay, namespace separation and recovery | `StorageEngineTest`, `HttpIntegrationTest` and mixed-role `cluster-smoke.py` |
+| Verified transfer, resumable staging, scanner rejection, signed scope and checksum | `UploadSessionsTest`, `UploadScannerTest`, `SignedDownloadsTest`, `HttpIntegrationTest`, `browser-smoke.cjs` |
+| Independent node transport, membership, corruption quarantine and repair | `RemoteNodeTest`, `StorageEngineTest` and actual Compose node-stop exercise |
+| CLI lifecycle and health probe | `StorageCliTest` and Docker health checks |
+| Responsive browser workflows, keyboard handling, appearance and role-specific controls | `browser-smoke.cjs` with `CHUNKKEEL_LIFECYCLE=true`; operator diagnostic workflow uses `CHUNKKEEL_OPERATIONS=true` |
+| Rate limiting, full multi-client lifecycles and scoped concurrent workload | `release-workflows.py`, `cluster-smoke.py` and `workload-smoke.py` |
+| Local offline restore | `StorageEngineTest.offlineBackupRestoresEveryRetainedVersionIntoAnIndependentDirectory` |
+| Canonical metadata, sitemap, robots and cached public assets | `HttpIntegrationTest` and final loopback discovery verification |

@@ -3,22 +3,28 @@
 The implementation is a Java 21 modular monolith with optional independent replica processes. The engine package is framework-independent. Spring Boot adapters handle HTTP, authentication and server-rendered pages, while the browser and CLI use the same HTTP API.
 
 ```mermaid
-flowchart TD
-    Browser[Browser console] --> API[Spring MVC API]
+flowchart TB
+    Browser[Browser console] --> API[Spring MVC / Security]
     CLI[Java CLI] --> API
-    API --> Auth[Spring Security]
-    Auth --> Engine[StorageEngine]
-    Engine --> Index[BPlusTree, LRU/LFU and Bloom hint]
-    Engine --> Metadata[Checksummed metadata pages]
-    Engine --> Maintenance[Bounded integrity scrub]
-    API --> Staging[Durable staged uploads]
-    Engine --> Ring[HashRing]
-    Ring --> A[keel-01]
-    Ring --> B[keel-02]
-    Ring --> C[keel-03]
-    A --> AStore[(Replica files)]
-    B --> BStore[(Replica files)]
-    C --> CStore[(Replica files)]
+    API --> Uploads[Resumable uploads]
+    API --> Engine[Storage engine]
+    Uploads --> Engine
+    Engine --> Metadata[(Checksummed B+ tree snapshot)]
+    Engine --> Cache[LRU or LFU metadata cache]
+    Maintenance[Scheduled integrity scrub] --> Engine
+    Engine --> Ring[Consistent hash ring]
+    Engine --> Transport[Replica node transport]
+    subgraph Replicas[Independent replica processes]
+        Node1[keel-01]
+        Node2[keel-02]
+        Node3[keel-03]
+    end
+    Transport --> Node1
+    Transport --> Node2
+    Transport --> Node3
+    Node1 --> Data1[(Replica files)]
+    Node2 --> Data2[(Replica files)]
+    Node3 --> Data3[(Replica files)]
 ```
 
 In local mode, `ReplicaNode.Local` stores each node under a separate directory. In network mode, `RemoteReplicaNode` calls `NodeServer` over configured HTTP(S) origins on a private network. The coordinator never accepts a user-supplied node address. Node requests use a configured bearer token. Production networks require secure transport and credential management.

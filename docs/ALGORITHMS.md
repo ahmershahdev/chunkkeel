@@ -32,7 +32,7 @@ The core of the project is Java DSA and OOP. Each structure needs a documented c
 
 - Specify input constraints, preconditions/postconditions, edge cases, equality/comparator contracts, worst/average-case time and space, deterministic tie-breaking, thread-safety and resource limits for each implementation.
 - Build reference/oracle implementations using standard Java collections, exhaustive small inputs or mathematically known results. Use randomized/differential tests and fixed seeds to detect divergence.
-- Verify these project invariants: 
+- Verify these project invariants:
   - Every committed manifest reconstructs identical bytes from verified chunks, unauthorized namespaces cannot read or deduplicate-observe private content.
   - Object version commits and conditional writes are atomic according to documented policy; no stale/lost acknowledged data within declared fault assumptions.
   - Reference counts/reachability and garbage collection preserve live versions, corrupt replicas are quarantined and repaired only from verified copies.
