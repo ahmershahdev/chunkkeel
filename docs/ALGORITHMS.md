@@ -17,6 +17,8 @@
 
 The tests use fixed random seeds, ordered-map reference comparisons, page reload and migration, LFU eviction ordering, Bloom false-positive sampling, rolling boundary resynchronization, incremental Merkle proof verification, compression round trips, concurrent conditional writes, persistence/corruption fixtures and network replica outage recovery.
 
+The [milestone experiment](benchmarks/milestone-experiment.json) records 10,000 deterministic placements across three nodes (2,779, 3,469, and 3,752 primary assignments). Adding a fourth node moved 2,642 primary assignments exclusively to the new node, and removing the third node moved its 3,752 assignments without moving unrelated keys. The engine-sized Bloom filter produced 23 false positives from 20,000 absent probes (0.115%) and no false negatives across 2,000 inserted keys. On 256 KiB of repeated data the experimental Huffman encoding used 15 bytes and Deflate used 278 bytes; seeded random data used 263,434 and 262,230 bytes respectively. These measurements supplement the existing reference-oracle tests and JMH suite.
+
 The core of the project is Java DSA and OOP. Each structure needs a documented contract, tested invariants and a baseline comparison alongside its meaningful product workflow. Do not substitute an external engine for the core algorithms.
 
 | Data structure / algorithm | Complexity target or analysis | Applied purpose |

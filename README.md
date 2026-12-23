@@ -134,11 +134,11 @@ The management port is bound to loopback. Node ports are reachable only from the
 Build the executable JAR with `bash ./mvnw package` (`./mvnw.cmd package` on Windows). Supply `CHUNKKEEL_URL`, `CHUNKKEEL_USER` and `CHUNKKEEL_PASSWORD` through the environment. The CLI defaults to loopback and user `operator`.
 
 ```bash
-java -jar target/chunkkeel-0.1.0.jar --cli help
-java -jar target/chunkkeel-0.1.0.jar --cli overview
-java -jar target/chunkkeel-0.1.0.jar --cli upload ./report.pdf report.pdf 0
-java -jar target/chunkkeel-0.1.0.jar --cli versions report.pdf
-java -jar target/chunkkeel-0.1.0.jar --cli download report.pdf ./verified-report.pdf 1
+java -jar target/chunkkeel-0.1.1.jar --cli help
+java -jar target/chunkkeel-0.1.1.jar --cli overview
+java -jar target/chunkkeel-0.1.1.jar --cli upload ./report.pdf report.pdf 0
+java -jar target/chunkkeel-0.1.1.jar --cli versions report.pdf
+java -jar target/chunkkeel-0.1.1.jar --cli download report.pdf ./verified-report.pdf 1
 ```
 
 The expected version is 0 for a new object and the latest version number for a replacement, delete or restore. Reuse the printed operation UUID when retrying an ambiguous mutation. Downloads verify the advertised SHA-256 and refuse to overwrite an existing output file.
@@ -149,6 +149,7 @@ The expected version is 0 for a new object and the latest version number for a r
 |---|---|
 | `CHUNKKEEL_ADMIN_PASSWORD` | Required, operator password (14–72 UTF-8 bytes) |
 | `CHUNKKEEL_CLIENT_PASSWORD` | Optional client password (14–72 UTF-8 bytes) |
+| `CHUNKKEEL_BLOCKED_ADDRESSES` | Optional comma-separated IPv4/IPv6 addresses or CIDR ranges to deny before authentication |
 | `CHUNKKEEL_BIND` | `127.0.0.1` |
 | `CHUNKKEEL_PORT` | `8080` |
 | `CHUNKKEEL_DATA` | `./data` (private coordinator data directory) |
@@ -167,19 +168,22 @@ The expected version is 0 for a new object and the latest version number for a r
 
 ## Verification
 
-The first local release has recorded the following results. Both branch gates cover all measured decision outcomes in the authored application code.
+The verified local releases and milestone acceptance run recorded the following results. Both branch gates cover all measured decision outcomes in the authored application code.
 
 | Verified gate | Result |
 |---|---:|
-| Java branch coverage | **100% (1,368 / 1,368)** |
+| Java branch coverage | **100% (1,380 / 1,380)** |
 | Browser JavaScript branch coverage | **100% (258 / 258)** |
-| JUnit tests | 66 passed |
+| JUnit tests | 69 passed |
 | Core algorithm mutation detection | 409 / 413 (99.03%) |
 | JMH benchmark configurations | 28 completed |
+| Additional node-count/size workloads | 9 verified |
 | Concurrent client lifecycles | 5 / 5 and 10 / 10 |
 | Restored Compose backup | 30 / 30 retained versions verified |
 
 [Release evidence and raw reports](docs/verification/release-summary.json) · [Full quality report](docs/QUALITY.md) · [Benchmark chart](docs/benchmarks/full.png)
+
+The [milestone acceptance matrix](docs/MILESTONE-ACCEPTANCE.md) and [additional workload measurements](docs/benchmarks/milestone-experiment.json) record the issue-by-issue verification for the 0.1.1 patch release, including configured address blocking, independent replica identity validation, and measured workload and recovery experiments.
 
 ```bash
 bash ./mvnw verify
@@ -193,7 +197,7 @@ On Windows, run `.\scripts\benchmark.ps1 -Smoke` for a short JMH run or omit `-S
 
 For browser verification against a dedicated loopback instance, run `npm ci`, `npx playwright install chromium firefox webkit`, then `npm run test:browser` with `CHUNKKEEL_PASSWORD` and optional `CHUNKKEEL_URL` configured. The test creates synthetic fixtures and verifies responsive layouts, resumable transfer, downloaded bytes, and accessibility with axe.
 
-For a complete branch coverage check, run `./mvnw.cmd -Prelease-verification verify` (or `bash ./mvnw -Prelease-verification verify`) and `npm run test:coverage`. Istanbul instruments the actual console script in Chromium with controlled API fixtures, including failure and race scenarios. Set `CHUNKKEEL_BRANCH_COVERAGE=true` on real-browser verification to collect additional end-to-end branch evidence.
+For a complete branch coverage check, run `./mvnw.cmd -Prelease-verification clean verify` (or `bash ./mvnw -Prelease-verification clean verify`) and `npm run test:coverage`. Istanbul instruments the actual console script in Chromium with controlled API fixtures, including failure and race scenarios. Set `CHUNKKEEL_BRANCH_COVERAGE=true` on real-browser verification to collect additional end-to-end branch evidence.
 
 ## Interface screenshots
 
@@ -216,6 +220,7 @@ The screenshots show the running application with synthetic storage fixtures.
 - [Quality and verification](docs/QUALITY.md)
 - [Product design](docs/DESIGN.md)
 - [Delivery roadmap](docs/ROADMAP.md)
+- [Milestone acceptance and traceability](docs/MILESTONE-ACCEPTANCE.md)
 - [Engineering wiki](https://github.com/ahmershahdev/chunkkeel/wiki)
 - [LLM discovery index](llms.txt) and [complete machine-readable reference](llms-full.txt)
 

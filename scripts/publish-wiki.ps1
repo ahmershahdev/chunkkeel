@@ -32,6 +32,7 @@ $mapping = [ordered]@{
     'docs/DESIGN.md' = 'Design.md'
     'docs/SECURITY-ENGINEERING.md' = 'Security.md'
     'docs/QUALITY.md' = 'Quality.md'
+    'docs/MILESTONE-ACCEPTANCE.md' = 'Milestone-Acceptance.md'
 }
 $rootPrefix = $repoRoot + [IO.Path]::DirectorySeparatorChar
 foreach ($source in $mapping.Keys) {
@@ -86,7 +87,7 @@ if ($wikiGitExit -eq 0) {
     return
 }
 if ($wikiGitExit -ne 1) { throw 'Could not inspect wiki changes.' }
-Invoke-WikiGit -C $wikiClone commit -m 'docs: publish 0.1.0 engineering guide'
+Invoke-WikiGit -C $wikiClone commit -m 'docs: synchronize engineering and milestone guides'
 if ($wikiGitExit -ne 0) { throw 'Wiki commit failed.' }
 Invoke-WikiGit -C $wikiClone push --quiet
 if ($wikiGitExit -ne 0) { throw 'Wiki push failed.' }

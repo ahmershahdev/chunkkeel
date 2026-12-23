@@ -123,6 +123,7 @@ sequenceDiagram
 
 - A single coordinator process exclusively locks its data directory and serializes engine operations. Conditional version checks and mutation persistence occur under the same monitor. Requests with a repeated operation UUID and matching content/version return the retained original manifest. After retention pruning, a stale expected version still prevents replay from creating another version.
 - Replica writes must succeed on two distinct available nodes before publishing an upload or restore. A failed upload leaves no visible manifest. Best-effort cleanup removes newly written unreferenced copies, and garbage collection can recover orphaned copies after a process failure.
+- Each independently configured replica process and storage directory is a logical node failure domain. Remote HTTP(S) origins are normalized for host case, trailing slashes and effective default ports before uniqueness is checked. The coordinator rejects duplicate origins instead of counting endpoint aliases toward a write quorum. A single-host Compose cluster demonstrates node-process failure isolation, while physical host/rack isolation requires independently placed infrastructure.
 - Every stored chunk is independently verified before contributing to a reconstruction. The entire reconstructed object is checked against the manifest SHA-256 before returning bytes. A corrupted or inaccessible copy is skipped when another verified replica exists.
 - Node repair uses verified copies, writes missing target replicas and checks both targets before deleting an extra accessible non-target copy. Unavailable nodes are excluded from placement. Rejoining nodes can be repaired and relocated. Membership configuration persists with a checksummed epoch, and conditional operator updates reject stale epochs. Scheduled scrub batches check integrity incrementally, while damaged copies move into a bounded private quarantine.
 - A tombstone hides an object from active listings without removing its history. Pruning keeps at least the current version, invalidates the metadata cache, and permits orphan collection. History expiration is explicit.
@@ -145,4 +146,14 @@ This prototype uses a single serializing coordinator, scheduled bounded verifica
 3. Verify the backup by restoring into fresh isolated directories or a separate local Compose project with fresh credentials. Start the replica nodes first, then the coordinator. Inspect namespace overview, retrieve every retained version, verify SHA-256, and run scrub/repair on the restored copy.
 4. Preserve the original backup until the independent restore passes. In case of checksum or topology failure, stop the restored instance and investigate the backup rather than overwriting the original.
 
-See the [roadmap](ROADMAP.md) and [quality plan](QUALITY.md) for remaining release work.
+See the [roadmap](ROADMAP.md) and [milestone acceptance matrix](MILESTONE-ACCEPTANCE.md) for the delivered scope and verification.
+
+### Incident and recovery runbook
+
+| Symptom | Response and verification |
+|---|---|
+| API returns 429 | Honor `Retry-After`, stop repeated writes, and resume the same operation ID or staged upload offset. Verify the version history before retrying a conditional mutation. |
+| A configured address is blocked | Review the operator-controlled `CHUNKKEEL_BLOCKED_ADDRESSES` rule, adjust it only for an authorized connection, restart the local coordinator, then check login and namespace scope. |
+| Replica is unavailable or a proof fails | Inspect overview and node capacities, retain the existing versions, and restore connectivity. With two available nodes, initiate repair and recheck replica health and the downloaded SHA-256. Never remove the last verified copy. |
+| Node process killed or partitioned | Confirm the affected node and current membership epoch. Verify reads from the available copy, run repair after enough nodes are reachable, rejoin the protected node, then reconcile placement. The dedicated test harness in `scripts/fault-drill.py` reproduces both incidents. |
+| Metadata cannot be loaded or no verified copies remain | Stop mutations and preserve the data volume. Restore an independently verified offline backup into separate directories or a separate Compose project, verify the entire retained version inventory, and only then resume authorized operations. |

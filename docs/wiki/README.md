@@ -9,4 +9,4 @@ From the repository root with authenticated GitHub CLI, preview the changes and 
 .\scripts\publish-wiki.ps1 -Push
 ```
 
-The script copies Home, sidebar, roadmap, architecture, algorithms, API, design, security and quality pages into a temporary wiki clone. It maps links between wiki pages and rewrites repository-relative images and report links to their correct published URLs. Unrelated wiki pages are preserved. The `-Push` option commits and publishes the prepared pages.
+The script copies Home, sidebar, roadmap, architecture, algorithms, API, design, security, quality and milestone acceptance pages into a temporary wiki clone. It maps links between wiki pages and rewrites repository-relative images and report links to their correct published URLs. Unrelated wiki pages are preserved. The `-Push` option commits and publishes the prepared pages.

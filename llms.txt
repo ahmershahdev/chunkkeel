@@ -2,7 +2,7 @@
 
 > Java 21 content-addressed object storage and integrity engine prototype with a custom persistent B+ tree, namespace-scoped deduplication, consistent-hash replica placement, Merkle verification, an authenticated responsive browser console and a Java CLI.
 
-Chunkkeel 0.1.0 is a local, reproducible storage engine. It supports fixed and rolling chunking, immutable versions, resumable uploads, signed downloads, replica repair, garbage collection and independent Docker replica processes. The verified application has 100% measured Java and browser-script branch coverage.
+Chunkkeel 0.1.1 is a local, reproducible storage engine. It supports fixed and rolling chunking, immutable versions, resumable uploads, signed downloads, replica repair, garbage collection and independent Docker replica processes. The verified application has 100% measured Java and browser-script branch coverage.
 
 ## Project and documentation
 
@@ -18,8 +18,9 @@ Chunkkeel 0.1.0 is a local, reproducible storage engine. It supports fixed and r
 - [Algorithms and complexity](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ALGORITHMS.md): B+ tree, hash ring, Merkle tree, caches, Bloom filter and compression.
 - [Security engineering](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/SECURITY-ENGINEERING.md): authorization, CSRF, CSP, abuse controls, integrity and operational boundaries.
 - [Quality and verification](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/QUALITY.md): branch coverage, mutation, browser verification, workloads, failure recovery and benchmarks.
+- [Milestone acceptance and traceability](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/MILESTONE-ACCEPTANCE.md): issue-by-issue acceptance evidence, security controls and measured workload experiments.
 - [Release evidence](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/release-summary.json): recorded machine-readable verification results.
 
 ## Public routes
 
-The application serves `/` and `/docs` locally. The configured canonical domain is `https://chunkkeel.ahmershah.dev`; version 0.1.0 is distributed for local use without a hosted application. The `/console`, `/login`, `/api/` and `/health` routes are excluded from public indexing. Storage operations require a scoped account or an authorized short-lived signed download link.
+The application serves `/` and `/docs` locally. The configured canonical domain is `https://chunkkeel.ahmershah.dev`; version 0.1.1 is distributed for local use without a hosted application. The `/console`, `/login`, `/api/` and `/health` routes are excluded from public indexing. Storage operations require a scoped account or an authorized short-lived signed download link.

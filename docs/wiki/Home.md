@@ -87,9 +87,9 @@ The data model represents the stored binary metadata and replica files. See [[Ar
 
 | Gate | Result |
 |---|---:|
-| Java branches | 100% (1,368/1,368) |
+| Java branches | 100% (1,380/1,380) |
 | Browser JavaScript branches | 100% (258/258) |
-| JUnit | 66 passed |
+| JUnit | 69 passed |
 | Core mutation detection | 409/413 |
 | JMH | 28 configurations |
 | Backup recovery | 30/30 versions verified |
@@ -103,5 +103,6 @@ The data model represents the stored binary metadata and replica files. See [[Ar
 - [[Design]] — responsive interfaces and interaction patterns.
 - [[Security]] — authorization, abuse protection and integrity.
 - [[Quality]] — coverage, multi-client workloads, benchmarks and recovery.
+- [[Milestone-Acceptance]] — acceptance evidence for all ten milestones and the additional fault and workload experiments.
 
 [LLM reference index](https://github.com/ahmershahdev/chunkkeel/blob/main/llms.txt) · [Complete reference](https://github.com/ahmershahdev/chunkkeel/blob/main/llms-full.txt) · [Milestones](https://github.com/ahmershahdev/chunkkeel/milestones)

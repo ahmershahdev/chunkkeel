@@ -1,0 +1,150 @@
+{
+  "recordedAt": "2026-12-23T16:44:40.466381+00:00",
+  "targetRelease": "0.1.1",
+  "scope": "local Java storage prototype and declared node-process failure domains",
+  "issues": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+  ],
+  "java": {
+    "tests": 69,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "branch": {
+      "covered": 1380,
+      "missed": 0
+    },
+    "lines": {
+      "covered": 1917,
+      "missed": 45
+    },
+    "actualClamAv": true,
+    "suiteCounts": {
+      "unitComponent": {
+        "tests": 55,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "integration": {
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "command": "mvnw.cmd -B -Prelease-verification clean verify"
+  },
+  "console": {
+    "lines": {
+      "total": 558,
+      "covered": 534,
+      "skipped": 0,
+      "pct": 95.69
+    },
+    "statements": {
+      "total": 597,
+      "covered": 569,
+      "skipped": 0,
+      "pct": 95.3
+    },
+    "functions": {
+      "total": 84,
+      "covered": 67,
+      "skipped": 0,
+      "pct": 79.76
+    },
+    "branches": {
+      "total": 258,
+      "covered": 258,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branchesTrue": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": "Unknown"
+    }
+  },
+  "workload": {
+    "file": "docs/benchmarks/milestone-experiment.json",
+    "configurations": 9,
+    "nodeCounts": [
+      2,
+      3,
+      4
+    ],
+    "objectBytes": [
+      16384,
+      262144,
+      1048576
+    ],
+    "allRestoredAndVerified": true,
+    "dedupRatio": 3.0
+  },
+  "faultDrill": [
+    {
+      "fault": "process-kill",
+      "replica": "keel-02",
+      "degradedBeforeRepair": 3,
+      "repairedReplicas": 3,
+      "repairSeconds": 12.775,
+      "degradedAfterRepair": 0,
+      "verifiedObjects": 3,
+      "verifiedBytes": 49152,
+      "rejoined": true
+    },
+    {
+      "fault": "network-partition",
+      "replica": "keel-02",
+      "degradedBeforeRepair": 3,
+      "repairedReplicas": 3,
+      "repairSeconds": 8.167,
+      "degradedAfterRepair": 0,
+      "verifiedObjects": 3,
+      "verifiedBytes": 49152,
+      "rejoined": true
+    }
+  ],
+  "faultFixture": {
+    "version": "0.1.1",
+    "scheduledScrubDisabledForManualRepair": true,
+    "initialAttempt": "The initial fixture allowed scheduled scrub to heal the outage before the explicit repair request. The explicit repair reported zero missing copies, and the controlled rerun isolated manual repair. Local health probes also needed a longer startup allowance under shared-machine load."
+  },
+  "runtimeAdvisories": {
+    "packages": 45,
+    "advisories": 0,
+    "source": "https://api.osv.dev/v1/querybatch",
+    "findings": []
+  },
+  "npmVulnerabilities": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "previousReleaseEvidence": "docs/verification/release-summary.json",
+  "hostedDeployment": false
+}

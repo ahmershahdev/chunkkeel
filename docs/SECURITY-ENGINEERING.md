@@ -8,12 +8,31 @@
 - Public assets and discovery files are revalidated using HTTP ETags and Last-Modified where available. Cache keys in the engine include the namespace. Durable metadata mutation invalidates its selected LRU or LFU entry before the monitor is released.
 - The multipart servlet configuration derives its 64 MiB file cap from the engine's object-size constant, permits up to 1 MiB of form overhead, and spools multipart data directly to disk. The integration test checks all three limits. Staged uploads also enforce the object limit and per-namespace session bounds.
 - Per-IP bounded windows protect login, Basic authentication, API operations, expensive integrity overview and writes. The HTTP server limits threads, connections, queue size and request size. Limits are local to this coordinator. Deploy a trusted ingress for shared IP handling, global abuse controls and TLS.
+- An operator can configure `CHUNKKEEL_BLOCKED_ADDRESSES` with comma-separated IPv4/IPv6 addresses or CIDR ranges. The filter denies matching connections before authentication and verifies the actual servlet connection address. Forwarded headers supplied by a client cannot override the block decision.
 - Object transfers are opaque binary data, never executable or rendered inline. Downloads are attachments with verified SHA-256. Filenames, path components and IDs are allowlisted. The independent node protocol validates a configured random bearer token in constant time and validates every uploaded chunk's content identity.
 - One coordinator owns a directory through an exclusive process lock. All mutations and maintenance are serialized. Conditional versions and operation UUIDs protect concurrent writes and retries. Audit events record actor, action, operation IDs and maintenance counts without passwords, tokens or file contents.
 - Temporary signed downloads use HMAC-SHA256, constant-time signature comparison, a random process-local key and a five-minute expiry. Links bind the namespace, name and immutable version. Downloads use attachments and private cache headers. A restart or version pruning invalidates the corresponding link.
 - Optional ClamAV `INSTREAM` scanning uses a configured, trusted service endpoint. Only a clean result permits upload publication. Set the scanner's `StreamMaxLength` and file scanning limit to support the 64 MiB object limit, and maintain current virus definitions. Staged bytes remain private, and corrupt replica files move into bounded namespace-specific quarantine.
 
 The prototype has fixed configured accounts and private object storage. Account recovery/MFA, maintained current scanner definitions, encrypted volumes, centralized logging, distributed rate limiting, and independently audited production controls still require further work or infrastructure. The scanner passed protocol fixtures and a local ClamAV test with bundled signatures. The following threat model lists broader release objectives.
+
+## Applicable security control matrix
+
+This local scope uses the control areas of [OWASP ASVS 5.0](https://owasp.org/projects/ASVS). The evidence covers the implemented interfaces and declared local threat model.
+
+| Control area | Verified implementation | Test or observation |
+|---|---|---|
+| Authentication and anti-automation | Fixed provisioned role accounts, BCrypt, bounded login/Basic windows, configurable address blocks, no interactive registration. | `HttpIntegrationTest`, `RateLimiterTest`; blocking covers IPv4, IPv6, CIDR ranges and spoofed forwarded headers. |
+| Session and browser protections | Session rotation and expiry, HttpOnly/SameSite, CSRF, nonce CSP, private response/cache directives, role-specific screens. | `HttpIntegrationTest`, `browser-smoke.cjs`; malicious mutations fail without a valid token. |
+| Authorization and API validation | Principal-owned namespaces, operator-only node operations, bounded names, version checks, pagination and structured errors. | `StorageControllerTest`, `StorageCliValidationTest`, `HttpIntegrationTest`, `cluster-smoke.py`. |
+| Files and resource limits | Size/quota/session/thread limits, disk spooling, opaque attachments, staged checksum, optional fail-closed scanner, private paths, bounded corrupt-replica quarantine. | `UploadScannerTest`, `UploadSessionsTest`, `ReplicaValidationTest`, `StorageEngineTest`, including harmless EICAR and malformed fixtures. |
+| Cryptography and data integrity | Standard SHA-256 and HMAC-SHA256, constant-time signature comparison, random tokens, namespace-scoped content identity and verified reconstruction. | `SignedDownloadsTest`, `AlgorithmsTest`, `PersistentAlgorithmsTest`, `RemoteNodeTest`. |
+| Configuration and network boundaries | Privately configured HTTP(S) origins, normalized origin identity, no client-supplied node addresses or redirect following, bounded transport deadline; TLS termination is an external concern for non-local use. | `RemoteNodeTest`, actual Compose fault drill, environment configuration and private replica network. |
+| Persistence and recovery | Exclusive process ownership, atomic metadata replacement, conditional/idempotent commits, verified repair before removal, bounded maintenance and offline backup recovery. | `ProcessLockTest`, `MetadataValidationTest`, `StorageEngineTest`, recorded backup and fault drills. |
+| Logging and error handling | Structured storage audit events, concise failure responses, environment-supplied credentials, no raw content, keys or passwords in audit. | `HttpIntegrationTest`, `StorageControllerTest`, local Compose logs and the fault drill results. |
+| Supply chain | Locked dependencies, runtime SBOM, OS/package advisory snapshots, signed Git commits and verified release pipeline. | [Quality report](QUALITY.md), [release evidence](verification/release-summary.json), and protected-branch CI checks. |
+
+The operational control matrix is scoped to the implemented local product. Deployment-time TLS, external monitoring, encrypted volumes, and public identity enrollment are infrastructure or product extensions with their own acceptance criteria.
 
 ## Trust boundaries and engineering controls
 
