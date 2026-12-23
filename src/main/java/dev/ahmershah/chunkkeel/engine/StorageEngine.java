@@ -135,8 +135,7 @@ public final class StorageEngine implements AutoCloseable {
         var created = new ArrayList<ReplicaLocation>();
         InputStream buffered = new BufferedInputStream(input, 64 * 1024);
         try {
-            byte[] bytes;
-            while ((bytes = chunker.next(buffered)).length > 0) {
+            for (byte[] bytes = chunker.next(buffered); bytes.length > 0; bytes = chunker.next(buffered)) {
                 size += bytes.length;
                 if (size > Content.MAX_OBJECT_BYTES || (replay == null && size > available)) {
                     throw new EngineException(TOO_LARGE, "Object or namespace storage limit exceeded");
