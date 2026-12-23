@@ -1,0 +1,294 @@
+{
+  "INSTRUCTION": {
+    "covered": 12197,
+    "missed": 254
+  },
+  "BRANCH": {
+    "covered": 1368,
+    "missed": 0
+  },
+  "LINE": {
+    "covered": 1896,
+    "missed": 48
+  },
+  "COMPLEXITY": {
+    "covered": 1044,
+    "missed": 10
+  },
+  "METHOD": {
+    "covered": 349,
+    "missed": 10
+  },
+  "CLASS": {
+    "covered": 66,
+    "missed": 0
+  },
+  "classes": [
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/NodeServer",
+      "branch": {
+        "covered": 62,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/MerkleTree",
+      "branch": {
+        "covered": 42,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/LfuCache",
+      "branch": {
+        "covered": 30,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/MembershipStore",
+      "branch": {
+        "covered": 26,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/StorageEngine",
+      "branch": {
+        "covered": 271,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/ReplicaNode$Local",
+      "branch": {
+        "covered": 48,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/RemoteReplicaNode",
+      "branch": {
+        "covered": 50,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/MetadataStore",
+      "branch": {
+        "covered": 89,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/Manifest$Chunk",
+      "branch": {
+        "covered": 6,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/HashRing",
+      "branch": {
+        "covered": 14,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/LruCache",
+      "branch": {
+        "covered": 16,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/HuffmanCodec$Node",
+      "branch": {
+        "covered": 2,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/HuffmanCodec$BitWriter",
+      "branch": {
+        "covered": 6,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/BPlusTree",
+      "branch": {
+        "covered": 142,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/HuffmanCodec$BitReader",
+      "branch": {
+        "covered": 6,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/StorageEngine$ScrubProgress",
+      "branch": {
+        "covered": 2,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/Content",
+      "branch": {
+        "covered": 4,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/AtomicFiles",
+      "branch": {
+        "covered": 2,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/Chunker$Rolling",
+      "branch": {
+        "covered": 10,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/BloomFilter",
+      "branch": {
+        "covered": 12,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/Chunker",
+      "branch": {
+        "covered": 3,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/Manifest",
+      "branch": {
+        "covered": 36,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/RemoteReplicaNode$BoundedBody",
+      "branch": {
+        "covered": 2,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/engine/HuffmanCodec",
+      "branch": {
+        "covered": 62,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/ChunkkeelApplication",
+      "branch": {
+        "covered": 16,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/web/UploadScanner",
+      "branch": {
+        "covered": 30,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/web/HealthProbe",
+      "branch": {
+        "covered": 8,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/web/RequestProtectionFilter",
+      "branch": {
+        "covered": 52,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/web/ApiErrors",
+      "branch": {
+        "covered": 5,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/web/SignedDownloads",
+      "branch": {
+        "covered": 12,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/web/UploadSessions",
+      "branch": {
+        "covered": 142,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/web/IntegrityMaintenance",
+      "branch": {
+        "covered": 6,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/web/UploadSessions$Session",
+      "branch": {
+        "covered": 2,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/web/StorageCli",
+      "branch": {
+        "covered": 90,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/web/RequestProtectionFilter$RateLimiter",
+      "branch": {
+        "covered": 8,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/web/PageController",
+      "branch": {
+        "covered": 6,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/web/SecurityConfig",
+      "branch": {
+        "covered": 16,
+        "missed": 0
+      }
+    },
+    {
+      "name": "dev/ahmershah/chunkkeel/web/StorageController",
+      "branch": {
+        "covered": 32,
+        "missed": 0
+      }
+    }
+  ]
+}

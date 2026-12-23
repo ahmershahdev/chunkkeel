@@ -1,0 +1,41 @@
+{
+  "before": {
+    "imageId": "sha256:af97d4fbf3e9393ae4d7e30c71d6b5e613c8cc836b09652c3b92ed842b2839be",
+    "severity": {
+      "MEDIUM": 208,
+      "LOW": 12,
+      "HIGH": 6
+    },
+    "fixable": {
+      "MEDIUM": 136,
+      "HIGH": 6,
+      "LOW": 1
+    },
+    "uniqueCVEs": 94
+  },
+  "after": {
+    "imageId": "sha256:0bdea9d9185cb637edae36c0abd57d350e2175f933488aa287060601d60b2baa",
+    "severity": {
+      "MEDIUM": 72,
+      "LOW": 11
+    },
+    "fixable": {},
+    "uniqueCVEs": 34
+  },
+  "database": {
+    "Version": 2,
+    "NextUpdate": "2026-12-24T07:13:21.357012036Z",
+    "UpdatedAt": "2026-12-23T07:13:21.357012472Z",
+    "DownloadedAt": "2026-12-23T14:10:10.177620017Z"
+  },
+  "final": {
+    "imageId": "sha256:c389d9548ef3111277fbc0ef781473c9595862642a785e5263f727628e3981e2",
+    "severity": {
+      "MEDIUM": 72,
+      "LOW": 11
+    },
+    "fixable": {},
+    "uniqueCVEs": 34,
+    "manifestDigest": "sha256:bea9aaa92c21a5f065a0a0dacd4442a4181c58aba298b8bdb9f9995c9d71d8b8"
+  }
+}
