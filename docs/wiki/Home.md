@@ -8,6 +8,15 @@ Chunkkeel is a Java 21 content-addressed object storage engine prototype with cu
 
 [Source repository and local setup](https://github.com/ahmershahdev/chunkkeel#quick-start) · [Releases](https://github.com/ahmershahdev/chunkkeel/releases) · [Verification evidence](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/verification/release-summary.json)
 
+## Portfolio presentation
+
+The portfolio exhibit is prepared for the next portfolio publication. Its canonical links are:
+
+- [Project page](https://ahmershah.dev/projects/chunkkeel)
+- [Captioned walkthrough](https://ahmershah.dev/projects/chunkkeel/walkthrough-720.mp4)
+- [Engineering article ? Two Replicas and a Durability Promise](https://ahmershah.dev/blogs/chunkkeel-two-replicas-and-a-durability-promise)
+- [Case study ? Building Verified Object Storage](https://ahmershah.dev/blogs/chunkkeel-case-study-verified-object-storage)
+
 ## Technology stack
 
 | Layer | Technology |
