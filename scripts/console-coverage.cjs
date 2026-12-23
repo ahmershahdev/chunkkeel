@@ -171,7 +171,7 @@ async function exercise(page) {
   await page.evaluate(async () => {
     const f = window.fixtures;
     f.verify(
-      formatBytes(NaN) === "—" &&
+      formatBytes(Number.NaN) === "—" &&
         formatBytes(-1) === "—" &&
         formatBytes(0) === "0 B",
       "Invalid/empty byte values",

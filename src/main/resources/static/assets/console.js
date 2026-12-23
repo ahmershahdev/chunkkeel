@@ -148,7 +148,7 @@ async function loadOverview() {
     $("physical-bytes").textContent =
       `${formatBytes(overview.physicalBytes)} in referenced replica files · ${overview.degradedChunks} degraded of ${overview.uniqueChunks} unique chunks`;
     renderNodes(overview.nodes);
-    loadDiagnostics(revision);
+    void loadDiagnostics(revision);
     setConnection(true);
     $("last-updated").textContent = `Updated ${dateFormat.format(new Date())}`;
   } catch (error) {
@@ -883,27 +883,27 @@ document
 $("upload-open").addEventListener("click", () => openUpload());
 $("refresh").addEventListener("click", () => {
   showStatus("");
-  refresh();
+  void refresh();
 });
 $("previous").addEventListener("click", () => {
   state.page--;
-  loadObjects();
+  void loadObjects();
 });
 $("next").addEventListener("click", () => {
   state.page++;
-  loadObjects();
+  void loadObjects();
 });
 let searchTimer;
 $("search").addEventListener("input", () => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
     state.page = 0;
-    loadObjects();
+    void loadObjects();
   }, 260);
 });
 $("include-deleted").addEventListener("change", () => {
   state.page = 0;
-  loadObjects();
+  void loadObjects();
 });
 $("new-version").addEventListener("click", () => {
   if (!state.selected?.current) return;
@@ -912,7 +912,7 @@ $("new-version").addEventListener("click", () => {
 });
 $("delete-object").addEventListener("click", () => {
   if (state.selected?.current)
-    changeVersion(
+    void changeVersion(
       "delete",
       state.selected.name,
       state.selected.current.version,
@@ -979,7 +979,7 @@ $("collect").addEventListener("click", async (event) => {
       "Collect garbage",
     )
   ) {
-    maintenance(
+    await maintenance(
       "garbage-collection",
       control,
       (result) =>
@@ -1040,7 +1040,7 @@ window.addEventListener("offline", () => {
 });
 window.addEventListener("online", () => {
   showStatus("Connection restored. Refreshing storage data.");
-  refresh();
+  void refresh();
 });
 setInterval(async () => {
   if (document.hidden || !state.online || state.uploading) return;
@@ -1050,4 +1050,4 @@ setInterval(async () => {
     /* Refresh remains available for transient errors. */
   }
 }, 30000);
-refresh();
+void refresh();
