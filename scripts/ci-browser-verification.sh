@@ -7,7 +7,7 @@ export CHUNKKEEL_PASSWORD="$CHUNKKEEL_ADMIN_PASSWORD"
 export CHUNKKEEL_DATA="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/chunkkeel-browser.XXXXXX")"
 export CHUNKKEEL_PORT=8080
 
-java -jar target/chunkkeel-0.1.0.jar > target/browser-server.log 2>&1 &
+java -jar target/chunkkeel-0.1.1.jar > target/browser-server.log 2>&1 &
 server_pid=$!
 trap 'kill "$server_pid" 2>/dev/null || true' EXIT
 for attempt in $(seq 1 30); do

@@ -12,7 +12,7 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system chunkkeel && useradd --system --gid chunkkeel --home-dir /app chunkkeel \
     && mkdir -p /app/data && chown -R chunkkeel:chunkkeel /app
-COPY --from=build --chown=chunkkeel:chunkkeel /build/target/chunkkeel-0.1.0.jar /app/chunkkeel.jar
+COPY --from=build --chown=chunkkeel:chunkkeel /build/target/chunkkeel-0.1.1.jar /app/chunkkeel.jar
 USER chunkkeel
 ENV CHUNKKEEL_DATA=/app/data CHUNKKEEL_BIND=0.0.0.0
 EXPOSE 8080

@@ -10,7 +10,7 @@
     </parent>
     <groupId>dev.ahmershah</groupId>
     <artifactId>chunkkeel</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
     <name>Chunkkeel</name>
     <description>Content-addressed object storage and integrity engine</description>
     <properties>
