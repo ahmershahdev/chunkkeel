@@ -1,6 +1,18 @@
 # Security engineering and threat model
 
-Status: planned controls and evidence requirements. Start security in M2 and verify throughout development.
+## Current security controls
+
+- Spring Security uses BCrypt with cost 12, environment-configured credentials, form login with session rotation, HTTP Basic for CLI, cookie-only sessions, HTTP-only and SameSite Strict cookies, and default CSRF verification for all mutations. HTTPS deployments must set secure cookies and terminate TLS at a trusted proxy or the service.
+- Each authenticated account owns its namespace. All API operations derive namespace from the verified principal, and node-state simulation requires the operator role. Filesystem names and content identifiers are validated. The storage engine uses typed records and file snapshots, so there are no SQL queries or user-controlled query strings interpreted by a database.
+- A fresh cryptographic CSP nonce is generated for each request. Script execution requires that nonce and styles, connections, images and fonts are constrained to the origin. Spring Security provides frame, content-type and HTTPS HSTS protections. Cross-origin access is not enabled. Private pages and API responses use `no-store` and `X-Robots-Tag: noindex`.
+- Public assets and discovery files are revalidated using HTTP ETags and Last-Modified where available. Cache keys in the engine include the namespace. Durable metadata mutation invalidates its selected LRU or LFU entry before the monitor is released.
+- Per-IP bounded windows protect login, Basic authentication, API operations, expensive integrity overview and writes. The HTTP server limits threads, connections, queue size and request size. Limits are local to this coordinator. Deploy a trusted ingress for shared IP handling, global abuse controls and TLS.
+- Object transfers are opaque binary data, never executable or rendered inline. Downloads are attachments with verified SHA-256. Filenames, path components and IDs are allowlisted. The independent node protocol validates a configured random bearer token in constant time and validates every uploaded chunk's content identity.
+- One coordinator owns a directory through an exclusive process lock. All mutations and maintenance are serialized. Conditional versions and operation UUIDs protect concurrent writes and retries. Audit events record actor, action, operation IDs and maintenance counts without passwords, tokens or file contents.
+- Temporary signed downloads use HMAC-SHA256, constant-time signature comparison, a random process-local key and a five-minute expiry. Links bind the namespace, name and immutable version. Downloads use attachments and private cache headers. A restart or version pruning invalidates the corresponding link.
+- Optional ClamAV `INSTREAM` scanning uses a configured, trusted service endpoint. Only a clean result permits upload publication. Set the scanner's `StreamMaxLength` and file scanning limit to support the 64 MiB object limit, and maintain current virus definitions. Staged bytes remain private, and corrupt replica files move into bounded namespace-specific quarantine.
+
+The prototype has fixed configured accounts and private object storage. Account recovery/MFA, maintained current scanner definitions, encrypted volumes, centralized logging, distributed rate limiting, and independently audited production controls still require further work or infrastructure. The scanner passed protocol fixtures and a local ClamAV test with bundled signatures. The following threat model lists broader release objectives.
 
 ## Trust boundaries and engineering controls
 
@@ -22,6 +34,8 @@ Status: planned controls and evidence requirements. Start security in M2 and ver
 ## Release gate
 
 Maintain a control checklist plus actual test reports. Fix release-blocking security and integrity defects, document remaining findings and verify regression tests. Ensure all tests use synthetic or authorized fixtures and local isolated environments.
+
+The runtime container uses a pinned JRE base and applies available Ubuntu package updates during image construction. The December 23, 2026 OS vulnerability scan confirmed that all six high-severity package findings were resolved after the rebuild. See the [container scan evidence](verification/container-security.json) for remaining medium and low findings.
 
 ## Sources
 

@@ -2,6 +2,21 @@
 
 **Engineering focus** — Storage internals, distributed algorithms and resilience.
 
+## Implemented contracts
+
+| Component | Implementation and complexity |
+|---|---|
+| `Content`, `Chunker`, `MerkleTree` | Fixed or rolling content-defined streaming chunk reads, SHA-256 with namespace separation, O(n) file hashing. Rolling boundaries span 64–256 KiB. Merkle construction is O(c) hashes for c chunk references, and update/proof uses O(log c) hashes. Odd levels duplicate their final leaf. |
+| `BPlusTree` | Fanout-32 index with binary-searched keys, recursive leaf/internal splits, borrowing/merging on removal, and a linked leaf chain. Point lookups and mutations are O(log n) for fixed fanout, and a range scan is O(log n + k). Persisted page topology is validated during restore. Tombstones preserve object identity. |
+| `HashRing` | SHA-256 virtual positions, a sorted ring and clockwise traversal until two distinct nodes are located. Construction is O(v log v) for v virtual positions, placement starts at O(log v) plus the number of positions traversed. |
+| `LruCache`, `LfuCache` | 128-entry hash maps with recency links or frequency buckets and recency tie-breaking. Expected O(1) access, update, eviction and invalidation. The engine serializes access and invalidates a key after its durable commit. |
+| `BloomFilter` | Add-only bitset with double hashing and a fixed number of probes. Positive results are checked against the full index. Startup reconstructs the hint from persisted keys. |
+| `MetadataStore` | Checksummed, atomically replaced fixed-page index and manifest payload snapshot. Each mutation takes O(m) time and memory for m retained metadata bytes. The loader validates topology, references and checksums. |
+| `HuffmanCodec` | Bounded chunk-level compression experiment; frequency collection O(n), alphabet tree O(a log a), bit-level encoding proportional to encoded bit length, where a ≤ 256. Raw storage format remains unchanged. |
+| `StorageEngine` | Serializes conditional mutations and verifies both target replicas before manifest publication. Repair reads and verifies retained chunks, then copies to the current placement and removes verified excess copies. Pruning changes reachability atomically, and collection removes only unreferenced replicas. |
+
+The tests use fixed random seeds, ordered-map reference comparisons, page reload and migration, LFU eviction ordering, Bloom false-positive sampling, rolling boundary resynchronization, incremental Merkle proof verification, compression round trips, concurrent conditional writes, persistence/corruption fixtures and network replica outage recovery.
+
 The core of the project is Java DSA and OOP. Each structure needs a documented contract, tested invariants and a baseline comparison alongside its meaningful product workflow. Do not substitute an external engine for the core algorithms.
 
 | Data structure / algorithm | Complexity target or analysis | Applied purpose |

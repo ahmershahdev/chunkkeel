@@ -1,5 +1,15 @@
 # Product UX, visualization and technical documentation
 
+## Implemented visual direction
+
+Chunkkeel uses a maritime engineering identity with deep navy, sea-glass teal, and neutral surfaces. The original hexagonal keel mark represents replicated content blocks. Space Grotesk provides the display hierarchy, DM Sans supports UI reading, and monospaced values identify hashes, versions and byte counts. Fonts are self-hosted under their included SIL Open Font Licenses.
+
+The public homepage uses an illustrative manifest-to-replica diagram, a concise storage explanation and documentation. The console uses responsive object listings, capacity meters, version dialogs with chunk proofs and temporary download links, live topology, per-node disk capacity and integrity results. A sticky mobile header exposes three task-focused navigation items and account settings. Loading, empty, error, connection status and responsive views support the normal storage workflows. System, light and dark appearance are available in the console. Selection, scrollbars, keyboard focus and reduced-motion behavior follow the shared stylesheet.
+
+The design draws on the restrained typography and product-centered compositions of [Godly](https://godly.design/sites/) and the engineering site's established [Awwwards mobile guidance](https://www.awwwards.com/mobile-excellence-guidelines.pdf).
+
+Render checks covered 1440-pixel desktop and 390-pixel mobile layouts and absence of document overflow at 320 pixels for the homepage. The [captured interface](screenshots/) includes real synthetic object metrics. The browser suite also performed sign-in, resumable upload, verified download, version inspection and sign-out across Chromium, Firefox and WebKit. Automated axe checks found zero violations in the final checked views. This evidence covers the specific tested pages and states.
+
 A practical storage browser and topology console with object/version listing, upload progress, replica health, disk capacity and rebalancing timeline. Use topology diagrams and accessible tables; optional 3D only for a genuinely navigable topology and clear 2D fallback.
 
 ## Original useful interface

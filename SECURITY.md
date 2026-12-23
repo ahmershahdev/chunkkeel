@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-This repository is in planning/active development. Supported release branches and versions will be listed here when a release exists.
+Chunkkeel is an active pre-release storage prototype. Supported release branches and versions will be listed here when a verified release is published.
 
 ## Report a vulnerability
 

@@ -1,5 +1,20 @@
 # Chunkkeel delivery roadmap
 
+## Current implementation
+
+The repository now contains a runnable Java 21 engine, browser console, CLI, protected HTTP API and optional independent replica servers. The original milestone acceptance criteria remain in place. The following table records implementation progress without closing milestones prematurely.
+
+| Milestone | Current implementation |
+|---|---|
+| M1–M2 | Maven, Java 21, domain model, HTTP API, security, local/Compose configuration and tests |
+| M3 | Fixed and rolling chunking, content identity, reconstruction, durable B+ tree page topology with split/merge, LRU/LFU and Bloom membership hint |
+| M4–M5 | Consistent placement, persisted membership epoch, node capacity, two replica writes, version commits, Merkle proofs, bounded scheduled scrubs, quarantine and repair |
+| M6 | Scoped accounts, lifecycle API, durable resumable uploads, optional scanner protocol, signed version links, CLI, range downloads and interactive console |
+| M7 | Verified relocation, explicit retention pruning, reachability collection, bounded Huffman experiment and expanded JMH benchmarks |
+| M8 | Responsive original interface, themes, security headers, CSP nonce, CSRF, limits, caching and public discoverability |
+| M9 | Local acceptance gates passed: 66 Java tests, 1,368/1,368 Java branches, 258/258 console branches, 409/413 detected core algorithm mutations, actual mixed-role five- and ten-client full lifecycles, a ten-writer conditional race, both roles in Chromium/Firefox/WebKit, bounded load/spike/soak and all 28 JMH configurations. See [quality evidence](QUALITY.md). |
+| M10 | Clean source export, strict coverage gates, fresh Compose image, regenerated SBOM, security scans, final benchmark chart, architecture/ERD/UML, API/CLI guides, screenshots and local wiki sources. Local verification evidence is in the [quality report](QUALITY.md). Git release tag and remote wiki publication require approval, and hosted deployment is outside this local release. |
+
 Ten planned milestones track a substantial Java engine and usable product interfaces. Add correctness, security and coverage evidence continuously. Close milestones only when applicable acceptance criteria are verified.
 
 ## M1 - Domain requirements, algorithms and OOP architecture

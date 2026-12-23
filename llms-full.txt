@@ -1,456 +1,365 @@
+# Chunkkeel complete reference
+
+> Canonical public documentation: https://chunkkeel.ahmershah.dev/docs
+
 # Chunkkeel
 
-**Distributed object storage and integrity engine**
 
-A Java-first multi-node object storage prototype with custom content chunking, deduplication, persistent indexes, replica placement, versioned manifests, integrity validation, recovery and fault injection.
+Chunkkeel is a Java 21 object storage prototype that makes content identity, deduplication, replica placement and integrity recovery observable through a browser console and command-line client.
 
-> Status: repository foundation and planning. Implementation, test metrics and benchmarks will be recorded as milestones are completed.
+The coordinator stores immutable version manifests, maintains a custom persistent B+ tree metadata index and places SHA-256-addressed chunks on two to eight storage nodes. Run the nodes in the coordinator process for local development, or use the independent HTTP node processes in Docker Compose.
 
-## Project scope
+## Capabilities
 
-- **File chunking, reconstruction and custom indexing** — Chunking and content-addressed storage and Persistent B+ tree and cache primitives.
-- **Multi-node placement and replication** — Node protocol and consistent hash ring and Versioned object commits and replication.
-- **Failure recovery, integrity and consistency** — Merkle integrity and anti-entropy repair and Failure simulation and recovery guarantees.
-- **Storage API, permissions and operations** — Object/version lifecycle and secure transfer and Operational topology and client console.
-- **Rebalancing, compaction and benchmark engineering** — Rebalance, safe garbage collection and compression and JMH and distributed workload experiments.
-- **Engine fundamentals** — DSA implementation, OOP domain design, deterministic reference testing and performance measurement.
+- Fixed 256 KiB or content-defined rolling chunking, namespace-scoped deduplication, verified reconstruction, Merkle roots and individual chunk proofs.
+- Configurable local or network replica nodes, a consistent hash ring with 64 virtual positions per node, durable membership epochs, and two required replica writes.
+- Conditional, idempotent uploads, restart-safe checksum-verified resumable parts, range downloads, expiring signed version links, version history, tombstones, restore and explicit retention pruning.
+- Replica integrity inspection, bounded scheduled scrubs, corrupt-copy quarantine, repair and relocation, node outage simulation, and reachability-based garbage collection.
+- Checksummed metadata snapshots with fixed-size B+ tree pages, selectable LRU/LFU metadata caching, a Bloom membership hint and commit-time invalidation.
+- Authenticated browser console and Java HTTP CLI, account-scoped namespaces, operator-only node management, CSRF, nonce CSP, rate limits and bounded request sizes.
+- Responsive public documentation, canonical metadata, JSON-LD, sitemap, robots policy and LLM discovery files for `chunkkeel.ahmershah.dev`.
 
-## Users and workflows
+## Quick start
 
-Storage client, namespace owner, storage operator, auditor, system administrator.
+Requirements are **Java 21** and a terminal. The included Maven Wrapper downloads Maven 3.9.9 on first run.
 
-## Java engineering focus
+### Windows PowerShell
 
-- Content-addressed chunks and hash index — Chunk boundaries, deduplication and verified reconstruction.
-- Persistent B+ tree — Namespace/object metadata and ordered listing.
-- Consistent hash ring with virtual nodes — Placement, membership changes and measured redistribution.
-- Merkle tree — Integrity and anti-entropy comparisons.
-- LRU/LFU caches and Bloom filters — Hot metadata/chunk lookup and negative lookup optimization.
-- Compression and quorum protocol — Huffman or bounded compression experiment, versioned manifests, replication and repair.
+```powershell
+.\scripts\start-local.ps1
+```
 
-## Roadmap
+The script listens on `127.0.0.1:8080`, creates an operator credential encrypted for the current Windows user under `.local/`, and prints its location. To retrieve that credential for local sign-in or CLI use, run the following in your own terminal.
 
-| Milestone | Scope |
+```powershell
+$credential = Import-Clixml .local\operator.credential.xml
+$credential.GetNetworkCredential().Password
+```
+
+Sign in at <http://127.0.0.1:8080/console> as `operator`.
+
+### Linux/macOS or manual setup
+
+Supply a unique strong operator password through the environment. An optional, separate client password enables the `client` account and namespace.
+
+```bash
+read -rsp 'Operator password (14–72 UTF-8 bytes): ' CHUNKKEEL_ADMIN_PASSWORD
+export CHUNKKEEL_ADMIN_PASSWORD
+bash ./mvnw verify
+bash ./mvnw spring-boot:run
+```
+
+Open <http://127.0.0.1:8080/> for the public site, and `/console` for the storage workspace. Upload any authorized file of up to 64 MiB. Open its version history to download, replace, restore, delete or prune older versions.
+
+### Independent node processes with Docker Compose
+
+Set `CHUNKKEEL_ADMIN_PASSWORD` and a random `CHUNKKEEL_NODE_TOKEN` (32–128 URL-safe characters) in your environment or your ignored `.env` file. See `.env.example` for the variable names. Start the coordinator and the three storage nodes.
+
+```bash
+docker compose up --build -d
+docker compose ps
+```
+
+The management port is bound to loopback. Node ports are reachable only from the private Compose replica network. Four named volumes retain metadata and replica data across restarts. Use `docker compose stop` to stop services while preserving volumes.
+
+## Command-line client
+
+Build the executable JAR with `bash ./mvnw package` (`mvnw.cmd package` on Windows). Supply `CHUNKKEEL_URL`, `CHUNKKEEL_USER` and `CHUNKKEEL_PASSWORD` through the environment. The CLI defaults to loopback and user `operator`.
+
+```bash
+java -jar target/chunkkeel-0.1.0.jar --cli help
+java -jar target/chunkkeel-0.1.0.jar --cli overview
+java -jar target/chunkkeel-0.1.0.jar --cli upload ./report.pdf report.pdf 0
+java -jar target/chunkkeel-0.1.0.jar --cli versions report.pdf
+java -jar target/chunkkeel-0.1.0.jar --cli download report.pdf ./verified-report.pdf 1
+```
+
+The expected version is 0 for a new object and the latest version number for a replacement, delete or restore. Reuse the printed operation UUID when retrying an ambiguous mutation. Downloads verify the advertised SHA-256 and refuse to overwrite an existing output file.
+
+## Configuration
+
+| Variable | Default / role |
 |---|---|
-| [M1](https://github.com/ahmershahdev/chunkkeel/milestones) | Domain requirements, algorithms and OOP architecture |
-| [M2](https://github.com/ahmershahdev/chunkkeel/milestones) | Java platform, secure API and test foundations |
-| [M3](https://github.com/ahmershahdev/chunkkeel/milestones) | File chunking, reconstruction and custom indexing |
-| [M4](https://github.com/ahmershahdev/chunkkeel/milestones) | Multi-node placement and replication |
-| [M5](https://github.com/ahmershahdev/chunkkeel/milestones) | Failure recovery, integrity and consistency |
-| [M6](https://github.com/ahmershahdev/chunkkeel/milestones) | Storage API, permissions and operations |
-| [M7](https://github.com/ahmershahdev/chunkkeel/milestones) | Rebalancing, compaction and benchmark engineering |
-| [M8](https://github.com/ahmershahdev/chunkkeel/milestones) | Security, reliability and product polish |
-| [M9](https://github.com/ahmershahdev/chunkkeel/milestones) | Correctness, concurrency, coverage and stress testing |
-| [M10](https://github.com/ahmershahdev/chunkkeel/milestones) | Release proof, benchmark showcase and wiki |
+| `CHUNKKEEL_ADMIN_PASSWORD` | Required, operator password (14–72 UTF-8 bytes) |
+| `CHUNKKEEL_CLIENT_PASSWORD` | Optional client password (14–72 UTF-8 bytes) |
+| `CHUNKKEEL_BIND` | `127.0.0.1` |
+| `CHUNKKEEL_PORT` | `8080` |
+| `CHUNKKEEL_DATA` | `./data` (private coordinator data directory) |
+| `CHUNKKEEL_SECURE_COOKIES` | `false` locally. Set `true` behind HTTPS |
+| `CHUNKKEEL_NODE_URLS` | Empty for local storage. Two to eight distinct HTTP(S) origins for remote nodes |
+| `CHUNKKEEL_LOCAL_NODE_COUNT` | `3`, range 2–8 |
+| `CHUNKKEEL_CHUNKING` | `fixed` or `rolling` |
+| `CHUNKKEEL_CACHE_POLICY` | `lru` or `lfu` |
+| `CHUNKKEEL_SCRUB_ENABLED` | `true` |
+| `CHUNKKEEL_SCRUB_INTERVAL_MS` / `CHUNKKEEL_SCRUB_BATCH` | `60000` / `16` chunks per scheduled batch |
+| `CHUNKKEEL_SCANNER_HOST` / `CHUNKKEEL_SCANNER_PORT` | Optional trusted ClamAV clamd service / `3310`; fail closed when configured |
+| `CHUNKKEEL_NODE_TOKEN` | Required for remote nodes, same random token across the private cluster |
+| `CHUNKKEEL_NODE_BIND` / `CHUNKKEEL_NODE_PORT` | `127.0.0.1` / `9090` for `--node` processes |
+| `CHUNKKEEL_NODE_DATA` | `./data/node` for an independent node |
 
-- [Detailed roadmap](docs/ROADMAP.md)
-- [GitHub issues](https://github.com/ahmershahdev/chunkkeel/issues)
-- [Algorithm and complexity plan](docs/ALGORITHMS.md)
-- [Architecture and logical ERD](docs/ARCHITECTURE.md)
-- [Security threat model](docs/SECURITY-ENGINEERING.md)
-- [Testing, 100% branch gate, 5–10-client load and benchmarks](docs/QUALITY.md)
-- [UI/visualization and design](docs/DESIGN.md)
-- [Wiki](https://github.com/ahmershahdev/chunkkeel/wiki) · [Wiki publication source](docs/wiki/README.md)
+## Verification
 
-## Local development
+```bash
+bash ./mvnw verify
+```
 
-M1 establishes a Java 21 Maven/Docker toolchain, runnable sample data and development services. The existing workstation uses Java 17. The core algorithms will be implemented in Java, with Spring Boot and a CLI/browser console for practical workflows. M10 publishes verified setup commands, real logo/screenshots, architecture, UML, benchmark charts and test reports.
+JUnit covers reference-oracle algorithm checks, exact reconstruction, cache invalidation, metadata restart and corruption detection, concurrent conditional writes, HTTP node failures and authenticated API workflows. JaCoCo writes reports to `target/site/jacoco/`. The strict verification profile requires 100% branch coverage across authored Java classes. `npm run test:coverage` independently gates every instrumented branch of the authored console script.
+
+The local verification runs include independent Docker API clients, a ten-writer race, replica recovery after stopping a node, and browser workflows. [Verification evidence](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/QUALITY.md) includes measured results and local release checks.
+
+On Windows, run `.\scripts\benchmark.ps1 -Smoke` for a short JMH run or omit `-Smoke` for the configured multi-fork benchmarks. It writes raw JSON to `target/benchmark-results.json`.
+
+For browser verification against a dedicated loopback instance, run `npm ci`, `npx playwright install chromium firefox webkit`, then `npm run test:browser` with `CHUNKKEEL_PASSWORD` and optional `CHUNKKEEL_URL` configured. The test creates synthetic fixtures and verifies responsive layouts, resumable transfer, downloaded bytes, and accessibility with axe.
+
+For a complete branch coverage check, run `mvnw.cmd -Prelease-verification verify` (or `bash ./mvnw -Prelease-verification verify`) and `npm run test:coverage`. Istanbul instruments the actual console script in Chromium with controlled API fixtures, including failure and race scenarios. Set `CHUNKKEEL_BRANCH_COVERAGE=true` on real-browser verification to collect additional end-to-end branch evidence.
+
+## Engineering documentation
+
+- [Architecture and data model](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ARCHITECTURE.md)
+- [HTTP API](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/API.md)
+- [Algorithms and complexity](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ALGORITHMS.md)
+- [Security engineering](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/SECURITY-ENGINEERING.md)
+- [Quality and verification](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/QUALITY.md)
+- [Product design](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/DESIGN.md)
+- [Delivery roadmap](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ROADMAP.md)
+- [Wiki source](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/wiki/README.md)
+
+The implementation uses one coordinator and a bounded metadata snapshot. It supports independent node processes, but multi-coordinator consensus and production-grade disaster recovery remain outside this prototype. Keep the data directories private, use HTTPS for any non-local service, and make consistent offline backups of all four volumes.
 
 ## Contributing
 
-[Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security policy](SECURITY.md) · [Apache-2.0](LICENSE)
+[Contributing](https://github.com/ahmershahdev/chunkkeel/blob/main/CONTRIBUTING.md) · [Code of conduct](https://github.com/ahmershahdev/chunkkeel/blob/main/CODE_OF_CONDUCT.md) · [Security policy](https://github.com/ahmershahdev/chunkkeel/blob/main/SECURITY.md) · [Apache-2.0](https://github.com/ahmershahdev/chunkkeel/blob/main/LICENSE)
 
 
----
+# Architecture
 
-# Chunkkeel delivery roadmap
-
-Ten planned milestones track a substantial Java engine and usable product interfaces. Add correctness, security and coverage evidence continuously. Close milestones only when applicable acceptance criteria are verified.
-
-## M1 - Domain requirements, algorithms and OOP architecture
-
-### Define system requirements, DSA contracts and user journeys
-
-Map roles and workflows, research domain algorithms and original visualizations, document functional scope, data sources/licenses, security threat boundaries, invariants, algorithm complexity, edge cases, reference oracles and acceptance targets.
-
-### Establish Java modular architecture and development foundation
-
-Plan packages/classes, value objects, interfaces and module boundaries, class/ERD/Mermaid diagrams, Java 21 Maven wrapper/toolchain or Docker profile, repo conventions, CI build/test/lint and reproducible seeds.
-
-**Exit criteria:** Both workstreams have accepted deliverables, applicable tests and evidence. Update relevant ADRs, complexity contracts, security requirements and test traceability.
-
-## M2 - Java platform, secure API and test foundations
-
-### Build domain contracts and Java infrastructure
-
-Set up Maven modules, typed configuration, Java domain abstractions, dependency injection where useful, error/result model, fixtures, test harness, JUnit/Failsafe/JaCoCo baseline and JMH module. Set up local Compose and health endpoints.
-
-### Implement security and authorization baseline
-
-Spring security identity/session/role scope, verified emails where accounts exist, strong hashing, CSRF/CSP nonce, input/projection validation, rate limiting, bans, audit, safe secrets, file quarantine and signature/integrity helpers where needed. Include role denial and malformed input regression tests.
-
-**Exit criteria:** Both workstreams have accepted deliverables, applicable tests and evidence. Update relevant ADRs, complexity contracts, security requirements and test traceability.
-
-## M3 - File chunking, reconstruction and custom indexing
-
-### Chunking and content-addressed storage
-
-Implement streaming fixed-size and optional rolling-hash content-defined chunking, SHA-256 identities (standard crypto), collision-aware byte verification, chunk reconstruction, reference metadata and bounded buffers. Test large, empty and corrupt objects.
-
-### Persistent B+ tree and cache primitives
-
-Implement custom page-oriented B+ tree with split/merge, range scan, serialization and reference-map oracle. Implement LRU/LFU and optional Bloom filter with measured false positives. Specify crash behavior and immutable metadata boundaries.
-
-**Exit criteria:** Both workstreams have accepted deliverables, applicable tests and evidence. Update relevant ADRs, complexity contracts, security requirements and test traceability.
-
-## M4 - Multi-node placement and replication
-
-### Node protocol and consistent hash ring
-
-Implement storage node protocol, membership epoch, custom consistent hash ring/virtual nodes, deterministic replica placement with failure-domain rules, capacity and health probes. Test distribution and movement on join/leave.
-
-### Versioned object commits and replication
-
-Implement chunk transport with checksum, idempotent replica writes, versioned manifests, coordinator commit protocol, documented read/write acknowledgment semantics and conditional update. Test partial retries and duplicate writes.
-
-**Exit criteria:** Both workstreams have accepted deliverables, applicable tests and evidence. Update relevant ADRs, complexity contracts, security requirements and test traceability.
-
-## M5 - Failure recovery, integrity and consistency
-
-### Merkle integrity and anti-entropy repair
-
-Implement Merkle tree over verified object/chunk state, compare replica state, detect corruption, quarantine, repair and schedule bounded background scrubs. Verify proof/reference behavior and no repair from untrusted content.
-
-### Failure simulation and recovery guarantees
-
-Use local node/network failure fixtures, process kill, timeout, partition and stale membership epochs. Define availability/consistency policy under faults; reject unsafe commits, recover manifest snapshots and reconcile reference metadata.
-
-**Exit criteria:** Both workstreams have accepted deliverables, applicable tests and evidence. Update relevant ADRs, complexity contracts, security requirements and test traceability.
-
-## M6 - Storage API, permissions and operations
-
-### Object/version lifecycle and secure transfer
-
-Implement namespaces, multipart resumable upload, download/range, list/pagination, immutable version history, conditional put/delete, authorized restore, quota and retention. Safe scanner quarantine and signed scoped access.
-
-### Operational topology and client console
-
-Spring Boot REST/CLI and browser console for upload progress, object history, replica health, capacity, repair/GC actions, audit and metrics. Accessible error/retry/offline and scoped operator permissions.
-
-**Exit criteria:** Both workstreams have accepted deliverables, applicable tests and evidence. Update relevant ADRs, complexity contracts, security requirements and test traceability.
-
-## M7 - Rebalancing, compaction and benchmark engineering
-
-### Rebalance, safe garbage collection and compression
-
-Implement bounded replica relocation on membership changes, reference/reachability verification, version retention and crash-safe garbage collection. Evaluate Huffman compression against standard library baseline if useful; keep encryption from vetted library.
-
-### JMH and distributed workload experiments
-
-Benchmark B+ tree, hash ring, chunking, Merkle updates, caches and compression. Measure throughput, latency, memory, dedup ratio and replica repair time across object sizes, node counts and simulated failures. Optimize only measured bottlenecks.
-
-**Exit criteria:** Both workstreams have accepted deliverables, applicable tests and evidence. Update relevant ADRs, complexity contracts, security requirements and test traceability.
-
-## M8 - Security, reliability and product polish
-
-### Complete original interface and discoverability
-
-Finish useful console/CLI flows, responsive accessible charts/tables and algorithm visualization, empty/error/offline/reconnect, themes, restrained motion, performance/caching/invalidation, 404 and SEO for public documentation, llms files, UI acceptance tests.
-
-### Threat model and operational resilience
-
-Execute Java/ASVS control matrix, race/replay, overflow, resource limits, SSRF/injection, unauthorized access, malformed uploads/ClamAV and supply-chain scans. Implement logging, metrics, recovery, backups, retention, runbooks and incident drills.
-
-**Exit criteria:** Both workstreams have accepted deliverables, applicable tests and evidence. Update relevant ADRs, complexity contracts, security requirements and test traceability.
-
-## M9 - Correctness, concurrency, coverage and stress testing
-
-### 100% branch coverage and algorithm validation
-
-Gate each Java module and aggregate JaCoCo at 100% first-party branch coverage. Include exception paths, JUnit/property/differential oracles, mutation and jcstress/barrier tests, contract/integration and Playwright cross-browser E2E. Map every supported task and role to tests, repair regressions and rerun.
-
-### Multi-client Docker smoke, stress and benchmarks
-
-Use 5 then 10 independent concurrent clients across every task/role, synchronize competing operations, fail/restart nodes, exercise retries and verify state invariants. Run Docker/Testcontainers, k6 smoke/load/stress/spike/soak and JMH suite, record latency/resource limits, fix failures and rerun.
-
-**Exit criteria:** Both workstreams have accepted deliverables, applicable tests and evidence. Every role/task is covered and the required coverage/concurrency/benchmark gates pass after defect repair.
-
-## M10 - Release proof, benchmark showcase and wiki
-
-### Final clean-clone and release validation
-
-Reproduce build and local Compose, rerun full coverage, mutations, concurrency, E2E, 5/10-client, security, Docker, stress and benchmarks. Record real reports, environment, limitations, audit, recovery, SBOM and version tag after passing gates. Hosted deployment optional.
-
-### Final documentation and portfolio presentation
-
-Create original logo, final Mermaid architecture, logical ERD and UML/class diagrams, tech stack, accurate complexity tables, benchmark plots, usage/demo/CLI/API guides, screenshots in consistent 2x2 or 3x3 grid, updated public llms and GitHub wiki/sidebar. Verify all links and actual evidence.
-
-**Exit criteria:** Both workstreams have accepted deliverables, applicable tests and evidence. Final release artifacts and documentation match actual measured implementation.
-
-
----
-
-# Proposed Java architecture
-
-The algorithm layer is ordinary Java with explicit contracts and no framework dependencies. Spring Boot exposes domain services through an API, and an original lightweight browser console and CLI make the engine useful and observable. Maven modules separate domain/algorithms, application, persistence/network adapters, APIs, UI and benchmark code. This is planning documentation to validate in M1.
+The implementation is a Java 21 modular monolith with optional independent replica processes. The engine package is framework-independent. Spring Boot adapters handle HTTP, authentication and server-rendered pages, while the browser and CLI use the same HTTP API.
 
 ```mermaid
 flowchart TD
-    C[CLI client or browser console] --> A[Spring Boot API adapter]
-    A --> S[Application services and authorization]
-    S --> D[Domain objects and invariants]
-    D --> E[Custom Java algorithm engine]
-    S --> P[Repository and persistence ports]
-    P --> I[File or database adapters]
-    E --> W[Bounded workers and event processing]
-    W --> J[Durable journal or snapshots as needed]
-    S --> O[Audit and operational metrics]
-    W --> O
-    T[Reference oracles and JMH] --> E
+    Browser[Browser console] --> API[Spring MVC API]
+    CLI[Java CLI] --> API
+    API --> Auth[Spring Security]
+    Auth --> Engine[StorageEngine]
+    Engine --> Index[BPlusTree, LRU/LFU and Bloom hint]
+    Engine --> Metadata[Checksummed metadata pages]
+    Engine --> Maintenance[Bounded integrity scrub]
+    API --> Staging[Durable staged uploads]
+    Engine --> Ring[HashRing]
+    Ring --> A[keel-01]
+    Ring --> B[keel-02]
+    Ring --> C[keel-03]
+    A --> AStore[(Replica files)]
+    B --> BStore[(Replica files)]
+    C --> CStore[(Replica files)]
 ```
 
-## Module boundaries
-
-- `chunking` — planned Java module or package; refine ownership, public interfaces and dependencies in M1.
-- `metadata` — planned Java module or package; refine ownership, public interfaces and dependencies in M1.
-- `index` — planned Java module or package; refine ownership, public interfaces and dependencies in M1.
-- `node` — planned Java module or package; refine ownership, public interfaces and dependencies in M1.
-- `coordinator` — planned Java module or package; refine ownership, public interfaces and dependencies in M1.
-- `replication` — planned Java module or package; refine ownership, public interfaces and dependencies in M1.
-- `integrity` — planned Java module or package; refine ownership, public interfaces and dependencies in M1.
-- `api` — planned Java module or package; refine ownership, public interfaces and dependencies in M1.
-- `console` — planned Java module or package; refine ownership, public interfaces and dependencies in M1.
-- `benchmarks` — planned Java module or package; refine ownership, public interfaces and dependencies in M1.
-
-## Object-oriented design
-
-- Model immutable value objects and domain entities with clear invariants at construction and mutation boundaries. Use encapsulation, abstraction and polymorphism where behavior differs. Favor composition, interface segregation and dependency inversion. Avoid anemic data bags, god classes, unnecessary inheritance and speculative design patterns.
-- Use strategy interfaces for interchangeable algorithms, ports/adapters for persistence/network, event or command objects for state changes where useful. Use factories only when construction genuinely needs policy or multiple implementations.
-- Explicitly document collection contracts, comparator tie-breaking, equality/hash semantics, ownership, state transitions, thread safety, time/space complexity and failure behavior. Use generics when types support reuse or compile-time safety.
-- Implement named core structures and algorithms in first-party Java. Java collections and libraries can serve as reference oracles and infrastructure. Use battle-tested standard libraries for cryptography, HTTP/TLS, serialization and filesystem operations.
-- Prefer immutable snapshots, explicit ownership and bounded executors or virtual threads for appropriate I/O. Every shared mutable structure needs a documented concurrency model with tests.
-
-## Logical data model (initial ERD)
-
-```mermaid
-erDiagram
-    NAMESPACE ||--o{ OBJECT : stores
-    OBJECT ||--o{ OBJECT_VERSION : versions
-    OBJECT_VERSION ||--|{ MANIFEST_ENTRY : lists
-    CHUNK ||--o{ MANIFEST_ENTRY : referenced_by
-    CHUNK ||--o{ REPLICA : stored_as
-    STORAGE_NODE ||--o{ REPLICA : holds
-    MEMBERSHIP_EPOCH ||--o{ STORAGE_NODE : observes
-    OBJECT_VERSION ||--o{ INTEGRITY_EVENT : audited
-```
-
-## Initial UML class diagram
-
-Refine these responsibilities, public contracts and ownership boundaries in M1 before implementing the core modules.
+In local mode, `ReplicaNode.Local` stores each node under a separate directory. In network mode, `RemoteReplicaNode` calls `NodeServer` over configured HTTP(S) origins on a private network. The coordinator never accepts a user-supplied node address. Node requests use a configured bearer token. Production networks require secure transport and credential management.
 
 ```mermaid
 classDiagram
-    class Chunker {
-        <<interface>>
-        +chunk(InputStream input)
-    }
-    class FixedSizeChunker
-    class Manifest
-    class ChunkIndex {
-        +lookup(ContentId id)
-    }
+    class StorageController
+    class UploadSessions
+    class UploadScanner
+    class SignedDownloads
+    class IntegrityMaintenance
+    class StorageEngine
+    class MetadataStore
+    class MembershipStore
     class BPlusTree
-    class HashRing {
-        +place(ContentId id)
-    }
-    class StorageNode {
-        +put(Chunk chunk)
-        +get(ContentId id)
-    }
-    class ReplicaCoordinator {
-        +commit(Manifest manifest)
-    }
-    class MerkleTree
-    class RepairService
-    Chunker <|.. FixedSizeChunker
-    Manifest --> ChunkIndex
-    ChunkIndex *-- BPlusTree
-    ReplicaCoordinator --> HashRing
-    ReplicaCoordinator --> StorageNode
-    ReplicaCoordinator --> Manifest
-    RepairService --> MerkleTree
-    RepairService --> ReplicaCoordinator
+    class MetadataCache
+    class LruCache
+    class LfuCache
+    class BloomFilter
+    class Chunker
+    class HashRing
+    class ReplicaNode
+    class RemoteReplicaNode
+    class LocalReplicaNode["ReplicaNode.Local"]
+    class NodeServer
+    StorageController --> StorageEngine
+    StorageController --> UploadSessions
+    StorageController --> UploadScanner
+    StorageController --> SignedDownloads
+    UploadSessions --> UploadScanner
+    UploadSessions --> StorageEngine
+    IntegrityMaintenance --> StorageEngine
+    StorageEngine *-- MetadataStore
+    StorageEngine *-- MembershipStore
+    StorageEngine *-- BPlusTree
+    StorageEngine *-- MetadataCache
+    StorageEngine *-- BloomFilter
+    StorageEngine *-- Chunker
+    StorageEngine ..> HashRing
+    StorageEngine o-- ReplicaNode
+    MetadataCache <|.. LruCache
+    MetadataCache <|.. LfuCache
+    ReplicaNode <|.. RemoteReplicaNode
+    ReplicaNode <|.. LocalReplicaNode
+    RemoteReplicaNode ..> NodeServer : HTTP
+    NodeServer --> LocalReplicaNode : ReplicaNode.Local
 ```
 
-## Proposed technology stack
+## Data model
 
-| Layer | Approach |
-|---|---|
-| Java | Java 21 LTS, Maven Wrapper, compiler toolchain, structured domain packages |
-| Core algorithms | Java generics and implementations in project source |
-| API | Spring Boot, validation, Spring Security, OpenAPI |
-| Interface | Java CLI and lightweight accessible browser console |
-| Persistence | Purpose-built persistent data formats and compatible database/file adapters as justified |
-| Test | JUnit, Mockito, JaCoCo, PIT, jcstress, Testcontainers, Playwright |
-| Benchmarks | JMH and end-to-end seeded scenario/load harness |
-| Operations | Docker Compose, GitHub Actions, structured metrics/logs/traces |
+```mermaid
+erDiagram
+    NAMESPACE ||--o{ OBJECT : owns
+    OBJECT ||--|{ MANIFEST : retains
+    MANIFEST ||--o{ CHUNK_REFERENCE : orders
+    CHUNK ||--o{ CHUNK_REFERENCE : referenced_by
+    CHUNK ||--o{ REPLICA : stored_as
+    NODE ||--o{ REPLICA : holds
+    MANIFEST {
+        long version
+        uuid operation
+        timestamp created
+        long size
+        string sha256
+        string merkleRoot
+        boolean deleted
+        long restoredFrom
+    }
+    CHUNK_REFERENCE {
+        string chunkId
+        int size
+    }
+```
 
-## Local delivery
+This is a logical model for the snapshot and replica files. A namespace is the authenticated account name. An object key is the validated namespace and object name. The metadata snapshot maps each key to a monotonically versioned immutable history. Chunk IDs are SHA-256 of namespace bytes, a zero byte and the raw content. Each replica stores the exact raw chunk under `node/namespace/id`, so content identity is namespace-isolated. Startup restores the B+ tree's persisted page topology and linked leaves. The leaf chain provides ordered range scans.
 
-M1 establishes pinned Maven wrapper and Java 21 toolchain or container profile. Java 17 is currently installed on the workstation, so Java 21 must be provisioned through the project/toolchain or Docker when implementation begins. This avoids changing the machine-wide Java setup during repository planning. Use checked-in non-secret config examples and deterministic seeded fixtures.
+```mermaid
+sequenceDiagram
+    participant Client
+    participant Coordinator
+    participant NodeA as Replica A
+    participant NodeB as Replica B
+    participant Metadata
+    Client->>Coordinator: Upload with expected version and operation UUID
+    Coordinator->>Coordinator: Validate scope and current version
+    loop Each chunk
+        Coordinator->>NodeA: Verify or atomically write chunk
+        Coordinator->>NodeB: Verify or atomically write chunk
+    end
+    Coordinator->>Metadata: Flush and atomically replace manifest snapshot
+    Coordinator->>Coordinator: Update B+ tree and invalidate cache
+    Coordinator-->>Client: Committed immutable manifest
+```
+
+## Consistency and recovery
+
+- A single coordinator process exclusively locks its data directory and serializes engine operations. Conditional version checks and mutation persistence occur under the same monitor. Requests with a repeated operation UUID and matching content/version return the retained original manifest. After retention pruning, a stale expected version still prevents replay from creating another version.
+- Replica writes must succeed on two distinct available nodes before publishing an upload or restore. A failed upload leaves no visible manifest. Best-effort cleanup removes newly written unreferenced copies, and garbage collection can recover orphaned copies after a process failure.
+- Every stored chunk is independently verified before contributing to a reconstruction. The entire reconstructed object is checked against the manifest SHA-256 before returning bytes. A corrupted or inaccessible copy is skipped when another verified replica exists.
+- Node repair uses verified copies, writes missing target replicas and checks both targets before deleting an extra accessible non-target copy. Unavailable nodes are excluded from placement. Rejoining nodes can be repaired and relocated. Membership configuration persists with a checksummed epoch, and conditional operator updates reject stale epochs. Scheduled scrub batches check integrity incrementally, while damaged copies move into a bounded private quarantine.
+- A tombstone hides an object from active listings without removing its history. Pruning keeps at least the current version, invalidates the metadata cache, and permits orphan collection. History expiration is explicit.
+- Browser uploads use a bounded staged upload service. The client declares the total size and SHA-256, sends 4 MiB parts at explicit offsets, and retries identical parts safely. Only complete, checksum-matching data enters the conditional engine commit. The staged file and checksummed sidecar retain acknowledged parts across coordinator restarts. Sessions expire after one hour of inactivity. A configured scanner must return a clean verdict before a commit.
+
+## Persistence and limits
+
+The `CK02` binary format stores fixed 8 KiB B+ tree pages, separators, child and leaf links, and pointers into a separate manifest payload region within the same checksummed snapshot. The reader accepts the earlier `CK01` format and migrates on the next metadata commit. Commit writes a temporary file, forces its file channel, atomically replaces the snapshot, and attempts to force its parent directory where supported. Startup checks the digest, page topology and manifest references. The process owns the entire data directory. Atomic rename requires a compatible filesystem. Abrupt power-loss durability depends on filesystem and operating-system behavior. The complete snapshot is still rewritten on every mutation.
+
+Replica nodes apply the same atomic-write procedure under private namespace directories. Coordinator snapshots are limited to 64 MiB, 2,000 object keys, 100 retained versions per key, 64 MiB per object and 1 GiB of logical retained data per namespace. Downloads reconstruct a bounded object in memory to verify it before serving full or single-range contents. Four concurrent download slots limit large response allocations, with a short wait and 503 backpressure when saturated.
+
+## Boundaries and future work
+
+This prototype uses a single serializing coordinator, scheduled bounded verification and manually initiated full repair and garbage collection. Multi-coordinator consensus, online incremental page writes and storage-level encryption remain future work. Multi-process node mode uses a private authenticated internal protocol. Back up coordinator metadata and replica volumes together with all processes stopped and verify a restore before relying on a backup.
+
+### Offline backup and recovery
+
+1. Stop accepting uploads and stop the coordinator and all replica processes. For Compose, `docker compose stop` preserves the four named volumes.
+2. Copy the complete local data directory, or archive each of the four named Compose volumes read-only. Retain the mappings between node IDs and volumes, and keep the copies private. Include metadata, membership, staged upload files, replica files and quarantine directories in the same recovery point.
+3. Verify the backup by restoring into fresh isolated directories or a separate local Compose project with fresh credentials. Start the replica nodes first, then the coordinator. Inspect namespace overview, retrieve every retained version, verify SHA-256, and run scrub/repair on the restored copy.
+4. Preserve the original backup until the independent restore passes. In case of checksum or topology failure, stop the restored instance and investigate the backup rather than overwriting the original.
+
+See the [roadmap](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ROADMAP.md) and [quality plan](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/QUALITY.md) for remaining release work.
 
 
----
+# HTTP API
+
+Base URL for local development is `http://127.0.0.1:8080`. Use HTTPS for a non-local origin. The application uses HTTP Basic for the CLI and form-based session authentication for the browser. Accounts are `operator` and optional `client`, with credentials supplied through environment variables. Every storage operation uses the authenticated account's namespace. API responses are private and non-cacheable.
+
+## Authentication and mutations
+
+`GET /api/csrf` returns `{ "header": "X-CSRF-TOKEN", "token": "..." }`. Retain the response session cookie and submit the token in the indicated header on every POST, PUT and DELETE. Refresh the token after sign-in or session expiry. The CLI performs this exchange automatically.
+
+Use `expected=0` to create a new object, or `expected` equal to the current manifest version for subsequent writes. Supply an operation UUID for uploads, version restores and tombstones. Retrying the same request with the same operation UUID is safe while the original manifest remains retained. Stale versions fail with HTTP 409.
+
+## Routes
+
+| Method | Route | Parameters / body |
+|---|---|---|
+| GET | `/api/overview` | Namespace metrics, online nodes, verified replicas and membership epoch |
+| GET | `/api/objects` | Optional `query`, `includeDeleted`, `page` (0-based), `limit` (1–100) |
+| POST | `/api/objects` | Multipart `name`, `expected`, `operation` (UUID), `file` (≤64 MiB) |
+| POST | `/api/uploads` | `name`, `expected`, `operation`, `size`, `sha256` |
+| GET | `/api/uploads/{id}` | Retrieve staged upload offset |
+| PUT | `/api/uploads/{id}` | `offset`, `application/octet-stream` body (1–4 MiB) |
+| POST | `/api/uploads/{id}/complete` | Verify staged SHA-256 and conditionally commit manifest |
+| DELETE | `/api/uploads/{id}` | Cancel an incomplete staged upload |
+| GET | `/api/versions` | `name`, optional `summary=true` to omit chunk arrays |
+| GET | `/api/objects/proof` | `name`, `version`, zero-based `chunk` index |
+| GET | `/api/download` | `name`, optional `version`, optional single `Range` and `If-Range` headers |
+| POST | `/api/download-link` | `name`, `version`; returns a five-minute signed download URL and expiry |
+| GET | `/api/download/signed` | `token`; signature-authorized access to one retained version |
+| POST | `/api/objects/delete` | `name`, `expected`, `operation` |
+| POST | `/api/objects/restore` | `name`, `version`, `expected`, `operation` |
+| POST | `/api/objects/prune` | `name`, `expected`, `keep` (1–100) |
+| POST | `/api/repair` | Verify and repair target replicas, relocate excess accessible copies |
+| POST | `/api/garbage-collection` | Remove unreferenced replicas from accessible nodes |
+| GET / POST | `/api/scrub` | Current scrub status / run a bounded batch (`batch`, default 16) |
+| GET | `/api/nodes/capacity` | Physical capacity and free bytes; operator only |
+| GET | `/api/nodes/cache` | Cache statistics; operator only |
+| POST | `/api/nodes/{node}` | `online` (boolean), optional expected `epoch`. Operator only |
+
+Except for multipart files and binary upload parts/downloads, parameters are query or form fields and responses are JSON. The object list returns `items`, `total`, `page` and `limit`. A successful commit returns the immutable manifest with version, operation UUID, timestamp, byte count, SHA-256, Merkle root, chunks and deletion/restore metadata.
+
+### Resumable uploads
+
+Start a session by declaring the file's exact byte count and lowercase SHA-256. The status contains an opaque upload ID, acknowledged offset, size, supported part size and committed state. Send successive parts at the acknowledged offset. A repeated part at an earlier offset succeeds if its bytes match the stored prefix. On transport failure, start again with the same operation UUID or query the session ID to continue from the acknowledged offset. Complete only when offset equals size. Completion verifies the staged file and reuses the engine's conditional idempotent commit.
+
+Sessions are scoped to the account, with up to four active sessions per namespace. Inactive sessions expire after one hour, including through scheduled cleanup. A checksummed sidecar records the acknowledged offset and committed version. Restart recovery truncates unacknowledged partial bytes and preserves completed operation replay while the version remains retained. An optional ClamAV service must return a clean verdict before a staged file can commit.
+
+Signed download URLs authorize the exact namespace, object and retained version for five minutes. The coordinator creates a fresh HMAC key on startup, so a restart invalidates outstanding links. Treat each link as a temporary bearer credential. Pruning the version invalidates access immediately.
+
+## Errors
+
+Common responses include 400 for invalid fields, 401 for expired authentication, 403 for denied authorization or missing CSRF token, 404 for unavailable objects or versions, 409 for conflicting versions or parts, 413 for size or storage limits, 416 for an invalid range, 429 for rate limiting and 503 when verified data or required replica nodes are unavailable. The API returns a concise `message` where an error occurs inside the application. The 429 response includes `Retry-After`.
+
 
 # Algorithms, data structures and correctness plan
 
 **Engineering focus** — Storage internals, distributed algorithms and resilience.
 
-The core of the project is Java DSA and OOP. Each structure needs a documented contract, tested invariants and a baseline comparison alongside its meaningful product workflow. Do not substitute an external engine for the core algorithms.
+## Implemented contracts
 
-| Data structure / algorithm | Complexity target or analysis | Applied purpose |
-|---|---|---|
-| Content-addressed chunks and hash index | Expected O(1) hash lookup; streaming O(file bytes) | Chunk boundaries, deduplication and verified reconstruction. |
-| Persistent B+ tree | O(log_B n) page lookup/update with documented fanout | Namespace/object metadata and ordered listing. |
-| Consistent hash ring with virtual nodes | O(log n) lookup plus replication selection | Placement, membership changes and measured redistribution. |
-| Merkle tree | Build O(n), proof/reconciliation update O(log n) for balanced tree | Integrity and anti-entropy comparisons. |
-| LRU/LFU caches and Bloom filters | O(1) expected lookup/evict where implementation supports it | Hot metadata/chunk lookup and negative lookup optimization. |
-| Compression and quorum protocol | Measure CPU/space tradeoffs and latency; demonstrate consistency model | Huffman or bounded compression experiment, versioned manifests, replication and repair. |
+| Component | Implementation and complexity |
+|---|---|
+| `Content`, `Chunker`, `MerkleTree` | Fixed or rolling content-defined streaming chunk reads, SHA-256 with namespace separation, O(n) file hashing. Rolling boundaries span 64–256 KiB. Merkle construction is O(c) hashes for c chunk references, and update/proof uses O(log c) hashes. Odd levels duplicate their final leaf. |
+| `BPlusTree` | Fanout-32 index with binary-searched keys, recursive leaf/internal splits, borrowing/merging on removal, and a linked leaf chain. Point lookups and mutations are O(log n) for fixed fanout, and a range scan is O(log n + k). Persisted page topology is validated during restore. Tombstones preserve object identity. |
+| `HashRing` | SHA-256 virtual positions, a sorted ring and clockwise traversal until two distinct nodes are located. Construction is O(v log v) for v virtual positions, placement starts at O(log v) plus the number of positions traversed. |
+| `LruCache`, `LfuCache` | 128-entry hash maps with recency links or frequency buckets and recency tie-breaking. Expected O(1) access, update, eviction and invalidation. The engine serializes access and invalidates a key after its durable commit. |
+| `BloomFilter` | Add-only bitset with double hashing and a fixed number of probes. Positive results are checked against the full index. Startup reconstructs the hint from persisted keys. |
+| `MetadataStore` | Checksummed, atomically replaced fixed-page index and manifest payload snapshot. Each mutation takes O(m) time and memory for m retained metadata bytes. The loader validates topology, references and checksums. |
+| `HuffmanCodec` | Bounded chunk-level compression experiment; frequency collection O(n), alphabet tree O(a log a), bit-level encoding proportional to encoded bit length, where a ≤ 256. Raw storage format remains unchanged. |
+| `StorageEngine` | Serializes conditional mutations and verifies both target replicas before manifest publication. Repair reads and verifies retained chunks, then copies to the current placement and removes verified excess copies. Pruning changes reachability atomically, and collection removes only unreferenced replicas. |
 
-## Required engineering evidence
-
-- Specify input constraints, preconditions/postconditions, edge cases, equality/comparator contracts, worst/average-case time and space, deterministic tie-breaking, thread-safety and resource limits for each implementation.
-- Build reference/oracle implementations using standard Java collections, exhaustive small inputs or mathematically known results. Use randomized/differential tests and fixed seeds to detect divergence.
-- Verify these project invariants: 
-  - Every committed manifest reconstructs identical bytes from verified chunks, unauthorized namespaces cannot read or deduplicate-observe private content.
-  - Object version commits and conditional writes are atomic according to documented policy; no stale/lost acknowledged data within declared fault assumptions.
-  - Reference counts/reachability and garbage collection preserve live versions, corrupt replicas are quarantined and repaired only from verified copies.
-- Document where theoretical complexity differs from measured allocation/cache/GC behavior. Use JMH forks/warmups and comparable datasets. Preserve reproducible benchmark commands and raw result artifacts, and show actual benchmark plots at M10.
-- Prefer standard crypto and security libraries for cryptographic operations. Educational DSA work applies to the business engine and data structures, not reinventing security primitives.
-
-See [Quality plan](QUALITY.md) for coverage, mutation, concurrency and multi-client release verification.
-
-## Domain references
-
-- [Dynamo: Amazon's highly available key-value store](https://cdn.amazon.science/ac/1d/eb50c4064c538c8ac440ce6a1d91/dynamo-amazons-highly-available-key-value-store.pdf) — consistent hashing, replica placement and Merkle-based reconciliation. Specify the project's own consistency, durability and failure assumptions.
-- [CMU Database Systems — Tree Indexes](https://15445.courses.cs.cmu.edu/fall2023/notes/08-trees.pdf) — B+ tree invariants, page layouts and range navigation. Use reference examples as test cases.
+The tests use fixed random seeds, ordered-map reference comparisons, page reload and migration, LFU eviction ordering, Bloom false-positive sampling, rolling boundary resynchronization, incremental Merkle proof verification, compression round trips, concurrent conditional writes, persistence/corruption fixtures and network replica outage recovery.
 
 
----
 
 # Security engineering and threat model
 
-Status: planned controls and evidence requirements. Start security in M2 and verify throughout development.
+## Current security controls
 
-## Trust boundaries and engineering controls
+- Spring Security uses BCrypt with cost 12, environment-configured credentials, form login with session rotation, HTTP Basic for CLI, cookie-only sessions, HTTP-only and SameSite Strict cookies, and default CSRF verification for all mutations. HTTPS deployments must set secure cookies and terminate TLS at a trusted proxy or the service.
+- Each authenticated account owns its namespace. All API operations derive namespace from the verified principal, and node-state simulation requires the operator role. Filesystem names and content identifiers are validated. The storage engine uses typed records and file snapshots, so there are no SQL queries or user-controlled query strings interpreted by a database.
+- A fresh cryptographic CSP nonce is generated for each request. Script execution requires that nonce and styles, connections, images and fonts are constrained to the origin. Spring Security provides frame, content-type and HTTPS HSTS protections. Cross-origin access is not enabled. Private pages and API responses use `no-store` and `X-Robots-Tag: noindex`.
+- Public assets and discovery files are revalidated using HTTP ETags and Last-Modified where available. Cache keys in the engine include the namespace. Durable metadata mutation invalidates its selected LRU or LFU entry before the monitor is released.
+- Per-IP bounded windows protect login, Basic authentication, API operations, expensive integrity overview and writes. The HTTP server limits threads, connections, queue size and request size. Limits are local to this coordinator. Deploy a trusted ingress for shared IP handling, global abuse controls and TLS.
+- Object transfers are opaque binary data, never executable or rendered inline. Downloads are attachments with verified SHA-256. Filenames, path components and IDs are allowlisted. The independent node protocol validates a configured random bearer token in constant time and validates every uploaded chunk's content identity.
+- One coordinator owns a directory through an exclusive process lock. All mutations and maintenance are serialized. Conditional versions and operation UUIDs protect concurrent writes and retries. Audit events record actor, action, operation IDs and maintenance counts without passwords, tokens or file contents.
+- Temporary signed downloads use HMAC-SHA256, constant-time signature comparison, a random process-local key and a five-minute expiry. Links bind the namespace, name and immutable version. Downloads use attachments and private cache headers. A restart or version pruning invalidates the corresponding link.
+- Optional ClamAV `INSTREAM` scanning uses a configured, trusted service endpoint. Only a clean result permits upload publication. Set the scanner's `StreamMaxLength` and file scanning limit to support the 64 MiB object limit, and maintain current virus definitions. Staged bytes remain private, and corrupt replica files move into bounded namespace-specific quarantine.
 
-- Adopt OWASP ASVS Level 2 as a control baseline for the management API and console. Maintain an asset/trust boundary/abuse-case matrix with security requirements, test identifiers and evidence. Include CLI, network node, worker and integration surfaces according to the architecture.
-- Use typed request DTOs, bounded fields, allowlisted filters and output projections. Validate every parser, frame, event, file, numeric dimension and identifier. Prevent SQL injection where a database is used, mass assignment, XSS, unsafe deserialization, command/template injection, prototype pollution in frontend code, SSRF, XXE, path traversal, CRLF, request smuggling and open redirects. Use parameterized queries and safe serializers. Never execute input as code.
-- Authenticate with strong password policy and breached-password checks where accounts are enabled. Use verified normalized unique emails and disposable email detection with false-positive review. Argon2id or supported vetted password hashing, MFA for privileged users, one-time hashed reset/verification tokens, rotation, expiry and revocation. Protect authentication and recovery against enumeration and credential stuffing.
-- Apply server-side role, account, workspace and object authorization on every sensitive operations API. Use least privilege for workers and nodes. Prevent IDOR/BOLA and horizontal/vertical escalation. Enforce scope in data queries, projections, streams, caches and exports.
-- Browser console: secure HttpOnly/SameSite cookies, CSRF tokens and origin validation for cookie-authenticated mutation, fresh nonce-based CSP, restrictive frame/referrer/permissions headers, HSTS under HTTPS, CORS allowlist and XSS-safe output. Prefer secure defaults and documented isolated local configuration.
-- Bound concurrent requests, endpoint/account/IP rate limits, queues, thread pools, file sizes, parser depth, CPU work, memory and execution time. Apply overload backpressure, safe 429/503 responses, timeout/deadline propagation and circuit breakers. Protect against DoS and persistent-destructive state scenarios. Test resource saturation and recovery in local sandbox, with no claim of universal DDoS resistance.
-- Apply scoped blocklists, temporary cooldowns and administrator-reviewed permanent abuse bans where accounts exist. Preserve reason, actor, expiry, appeal/unban and audit. Enforce at API, CLI token, streaming and background-job boundaries.
-- Use fixed-width validated numeric representations or explicit decimal precision and rounding for domain quantities. Avoid overflow, integer truncation and floating-point identity errors. Use atomic compare-and-set, locks or single-writer ownership, versioned updates, transactions and idempotency keys according to invariants. Reject stale or duplicate commands and test races, partial failures, cancellation and retry.
-- Keep secrets out of Git, public configuration, browser bundles, logs, images and fixtures. Use environment or secret-store injection, scoped credentials, key rotation, encrypted transport and vetted cryptographic primitives. Verify digital signatures/HMAC for signed events or artifacts, nonce/time/replay protection, checksums for corruption and authorization independently. Never design custom encryption or hashing primitives.
-- For uploads and imports, quarantine untrusted content, allowlist extension/content type/magic bytes, cap sizes and decompression ratios, reject malformed/corrupt/truncated files, sanitize names, isolate parsers, scan supported files with updated ClamAV and grant access only after clean verdict. Use harmless EICAR and bounded malformed/archive fixtures. Scanner outage leaves content in quarantine or fails closed. Protect filesystem roots from traversal and symlinks.
-- Record append-only security and business audit events with actor, target, scope, timestamp, request/command ID, policy outcome and safe before/after details. Consider hash-chain/signatures for integrity-sensitive journals. Restrict access and avoid secrets, sensitive raw file contents and unnecessary PII. Include retention, export/deletion, incident response and backup/restore drills.
-- Java source security: avoid unsafe native serialization, untrusted dynamic class loading, reflection on user-controlled classes, unsafe deserialization and insecure XML parsers. Apply least-privilege process/container accounts, isolated disks/networks, resource limits and no exposed Docker socket in app containers.
-- Supply chain: pinned Maven wrapper and toolchain, dependency and plugin scanning, SAST (CodeQL or equivalent), Gitleaks, SBOM generation, Trivy container scanning, minimal workflow permissions, pinned Actions SHAs, reproducible containers, provenance and artifact integrity. No production deploy without authorization.
-- AI features are not a project dependency. If an optional model or LLM is later justified by scope, its inputs and outputs are untrusted, tools require typed allowlists/authorization and explicit approval for high-impact changes, and prompt injection, data leakage and misuse tests must precede release.
-
-## Release gate
-
-Maintain a control checklist plus actual test reports. Fix release-blocking security and integrity defects, document remaining findings and verify regression tests. Ensure all tests use synthetic or authorized fixtures and local isolated environments.
-
-## Sources
-
-- [OWASP ASVS](https://asvs.owasp.org/)
-- [Java 21 secure development and security documentation](https://docs.oracle.com/en/java/javase/21/)
-- [OWASP File Upload Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)
-
-## Domain-specific abuse and failure cases
-
-Object keys are logical IDs, never raw filesystem paths. Validate multipart upload sizes, chunk counts, quotas, MIME/content, ClamAV result and archive limits before release. Use vetted SHA-256 and AEAD via standard libraries, no custom crypto. Scope content dedup to authorized namespace to prevent existence side channels, use signed URLs or scoped credentials, protect node authentication and repair/GC from unauthorized or replayed commands.
-
-- Guard this invariant: Every committed manifest reconstructs identical bytes from verified chunks, unauthorized namespaces cannot read or deduplicate-observe private content.
-- Guard this invariant: Object version commits and conditional writes are atomic according to documented policy; no stale/lost acknowledged data within declared fault assumptions.
-- Guard this invariant: Reference counts/reachability and garbage collection preserve live versions, corrupt replicas are quarantined and repaired only from verified copies.
-
-
----
-
-# Complete verification, benchmarks and release evidence
-
-## Continuous tests
-
-- Implement testable Java components using JUnit Jupiter, parameterized tests, Mockito only at integration boundaries, Maven Surefire and Failsafe. Keep algorithm tests pure and deterministic. Design dependency injection, injectable clock/random, immutable values, narrow contracts, and explicit error states.
-- Require **100% first-party project-wide JaCoCo branch coverage** as the M9/M10 gate. Gate each module and aggregate unit/integration coverage, include all authored engine/API/UI Java classes and instrumented browser-driven API tests. Gate authored web code separately if introduced. JaCoCo does not count try/catch as branches, so exercise exception and recovery paths explicitly. Report instructions, lines, methods and missed branches too. Any generated/vendor-only exclusions must be documented and justified. Require meaningful assertions, avoid coverage gaming.
-- Use seeded randomized tests, property/invariant checks, reference implementations or brute-force oracles, differential testing and boundary tests for algorithms. Include adversarial and worst-case datasets, empty/single/large inputs, negative or overflow values, duplicates, invalid state, parsing errors, interrupted/cancelled operations. Store minimized failing seeds.
-- Run PIT mutation testing on core algorithms and critical domain rules. Investigate surviving non-equivalent mutants, document equivalent cases and avoid brittle tests.
-- Integration and contract tests with Testcontainers/Compose for databases, network services, persistent journals, workers and actual process boundaries. Use isolated fixture data and scoped accounts. Test migration/schema compatibility, malformed protocols, restart, partial failures and restore.
-- Run jcstress or carefully constructed barriers/latches for concurrency-sensitive structures, including race conditions, cancellation, memory visibility, duplicate requests, timeout, deadlock and ownership. Verify domain invariants after concurrent workloads.
-
-## End-to-end and load testing
-
-- Use real local Compose services, seeded accounts, accessible browser console and CLI/API clients. Use Playwright Java or Playwright Test for browser workflows across Chromium, Firefox and WebKit, desktop/mobile, keyboard, slow/offline/reconnect, invalid and authorized roles. Record traces and screenshots when failures occur.
-- Exercise **every role and supported task** with workflow traceability, then launch five isolated concurrent role-based clients and ten concurrent clients in a Docker environment. Synchronize conflicting operations, duplicate retries and competing writes. Collect request/command IDs, logs, traces and final invariant checks. Fix every reproducible failure, add regression tests and rerun full tests.
-- Separate browser multi-user acceptance from protocol/service load. Use k6 or equivalent API load generator for smoke, 5/10-user baseline, progressive stress/breakpoint, spike and soak; use dedicated Java harness for engine operations. Test only local/authorized endpoints with bounded workloads.
-- Use JMH for microbenchmarks with warmup, multiple forks, representative input sizes, reproducible seeds, Blackholes where appropriate and profiling. Avoid timing dead-code-eliminated operations or comparing unequal inputs. Compare custom implementations to library/reference versions transparently. Record environment, JVM/GC/heap, allocation, operations/sec, p50/p95/p99 and asymptotic expectations. Separate microbenchmarks from end-to-end service latency.
-- Docker Compose fresh build/health checks, resource bounds, restart/kill, service network faults, queue replay/backoff, crash/torn-write recovery, persistence, clean seed, image vulnerabilities, backup/restore and clean-clone setup. Test containers in a non-production environment.
-- Run static analysis, formatting, dependency checks, secret scanning and applicable OWASP tests. Use harmless malformed inputs and quarantine scanner fixtures. Validate headers, scope, role permissions, abuse limits, signatures and audit integrity.
-- Accessibility via axe/manual keyboard, screen readers and reduced-motion checks. Validate load/error/empty/offline states, visual regressions and relevant public documentation metadata.
-
-## Project-specific journeys and invariants
-
-1. Create namespace and upload/download multiple objects, verify hashes, observe dedup and version list, restore earlier version and delete with retention.
-2. Run five and ten independent clients performing concurrent uploads/read/version/delete of shared objects, retry interrupted multipart uploads and test conditional versions.
-3. Stop a node or corrupt a safe test chunk, simulate network partition and rejoin, verify defined availability/consistency semantics, repair replicas using Merkle comparison and recover committed data.
-4. Add/remove a node, evaluate rebalancing and capacity limits, track cache/compression benchmarks, restore snapshot and audit access.
-
-- Every committed manifest reconstructs identical bytes from verified chunks, unauthorized namespaces cannot read or deduplicate-observe private content.
-- Object version commits and conditional writes are atomic according to documented policy; no stale/lost acknowledged data within declared fault assumptions.
-- Reference counts/reachability and garbage collection preserve live versions, corrupt replicas are quarantined and repaired only from verified copies.
-
-## Final evidence and acceptance
-
-- Maintain requirement/role/task/endpoint/algorithm-to-test matrix. Record exact commands, commit, test counts, failed and repaired cases, coverage gates, meaningful mutation results, reproducible benchmark charts, performance SLO/budget rationale and actual threshold measurements.
-- Use JFR or equivalent profiling and structured logs, metrics/traces for resource use, queue lag, latency, error outcomes and recovery. Distinguish measured capacity from hypothetical scale.
-- M10 repeats branch, mutation, E2E, 5/10-client, load/stress, security, Docker and data-integrity checks after repairs. Deliver locally reproducible documentation, final release tag, real screenshot grid and evidence. Hosted deployment remains optional.
-
-## Sources
-
-- [JaCoCo coverage counters](https://www.jacoco.org/jacoco/trunk/doc/counters.html)
-- [JMH source and samples](https://github.com/openjdk/jmh)
-- [jcstress](https://github.com/openjdk/jcstress)
-- [PIT mutation testing](https://pitest.org/)
-- [Testcontainers Java](https://java.testcontainers.org/)
-- [Playwright](https://playwright.dev/)
-- [k6 workload scenarios](https://grafana.com/docs/k6/latest/using-k6/scenarios/)
-
-
----
-
-# Product UX, visualization and technical documentation
-
-A practical storage browser and topology console with object/version listing, upload progress, replica health, disk capacity and rebalancing timeline. Use topology diagrams and accessible tables; optional 3D only for a genuinely navigable topology and clear 2D fallback.
-
-## Original useful interface
-
-- Research relevant award-quality interfaces and domain-specific tools in M1, identify useful interaction patterns and design an original visual system. A CLI remains a first-class workflow for repeatable scenarios and benchmarks.
-- Provide meaningful operational visualization of actual engine results, traces and performance. Offer accessible tables and text equivalents, semantic headings, responsive layouts, contrast, keyboard controls, visible focus, predictable navigation, color-independent statuses, reduced motion and light/dark/system themes.
-- Use purposeful animation or optional lazy-loaded 3D only when it clarifies a real algorithm or spatial structure. Avoid loading-heavy visualization for critical controls. Provide loading, empty, validation, 403/404/500, offline and reconnect states, safe retry and stale data feedback.
-- Target WCAG 2.2 AA; measure public page performance and bundle sizes. Gzip/Brotli, immutable hashed assets, cache-control/ETag for public resources and explicit invalidation after state-changing operations. Scope personalized and sensitive responses to private/no-store caching.
-- If public landing or documentation pages are implemented, render crawlable semantic HTML, clean URLs, canonical titles/description, breadcrumbs, robots/sitemap, Open Graph and relevant JSON-LD that matches actual content. Private console pages must be access-controlled and nonindexed. Generate public llms.txt and llms-full.txt from accurate project docs.
-- A service worker may cache the safe application shell and public documentation. Never replay sensitive mutations from offline state without revalidation/confirmation and idempotency. Show network state and last refreshed data, with clear retries.
-
-## Verified final showcase (M10)
-
-Prepare an original logo and brand identity, final architecture diagram, class/entity diagrams, algorithm visualizations and reproducible benchmark charts. Capture actual UI screenshots from passing local build, aligned 2x2 or 3x3 grid with alt text. Include demo instructions, Java toolchain, Maven commands, test/coverage evidence, limitations and Docker setup in README and wiki.
-
-## Sources
-
-- [Awwwards mobile design and performance guidelines](https://www.awwwards.com/mobile-excellence-guidelines.pdf)
-- [Awwwards offline PWA examples](https://pwa-book.awwwards.com/chapter-6)
-- [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
-- [Core Web Vitals](https://web.dev/articles/vitals)
+The prototype has fixed configured accounts and private object storage. Account recovery/MFA, maintained current scanner definitions, encrypted volumes, centralized logging, distributed rate limiting, and independently audited production controls still require further work or infrastructure. The scanner passed protocol fixtures and a local ClamAV test with bundled signatures. The following threat model lists broader release objectives.
