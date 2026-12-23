@@ -2,7 +2,7 @@
 
 A Java-first multi-node object storage prototype with custom content chunking, deduplication, persistent indexes, replica placement, versioned manifests, integrity validation, recovery and fault injection.
 
-**Status:** Planning. Ten GitHub milestones track engine implementation and validation.
+**Status:** Locally verified Java 21 storage engine, independent replica nodes, object lifecycle API, browser console and CLI. The M9 Java and browser-script branch gates both passed at 100%. M10 evidence, benchmarks and release documentation are prepared for local use. The roadmap records the remaining publication steps.
 
 - [[Roadmap]] — M1–M10.
 - [[Architecture]] — Java modules, stack, logical ERD and OOP.
@@ -13,4 +13,4 @@ A Java-first multi-node object storage prototype with custom content chunking, d
 
 [Repository](https://github.com/ahmershahdev/chunkkeel) · [Milestones](https://github.com/ahmershahdev/chunkkeel/milestones) · [Issues](https://github.com/ahmershahdev/chunkkeel/issues)
 
-Final wiki release will include actual logo, verified diagrams, benchmark evidence and authentic screenshots.
+See the main repository README for local setup, Docker Compose configuration, verification and benchmark commands.

@@ -1,0 +1,76 @@
+x-service: &service
+  image: chunkkeel:local
+  build: .
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  cap_drop: [ALL]
+  mem_limit: 512m
+  cpus: 1.0
+  environment: &node-environment
+    CHUNKKEEL_NODE_TOKEN: ${CHUNKKEEL_NODE_TOKEN:?Configure a random node token}
+    CHUNKKEEL_NODE_BIND: 0.0.0.0
+    CHUNKKEEL_NODE_DATA: /app/data
+    JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=65.0
+  command: ["--node"]
+  networks: [replicas]
+  healthcheck:
+    test: [CMD, java, -jar, /app/chunkkeel.jar, --node-health]
+    interval: 15s
+    timeout: 8s
+    retries: 5
+
+services:
+  keel-01:
+    <<: *service
+    volumes: [keel-01:/app/data]
+  keel-02:
+    <<: *service
+    volumes: [keel-02:/app/data]
+  keel-03:
+    <<: *service
+    volumes: [keel-03:/app/data]
+  coordinator:
+    <<: *service
+    command: []
+    mem_limit: 1g
+    cpus: 2.0
+    environment:
+      CHUNKKEEL_ADMIN_PASSWORD: ${CHUNKKEEL_ADMIN_PASSWORD:?Configure an operator password}
+      CHUNKKEEL_CLIENT_PASSWORD: ${CHUNKKEEL_CLIENT_PASSWORD:-}
+      CHUNKKEEL_NODE_TOKEN: ${CHUNKKEEL_NODE_TOKEN:?Configure a random node token}
+      CHUNKKEEL_NODE_URLS: http://keel-01:9090,http://keel-02:9090,http://keel-03:9090
+      CHUNKKEEL_BIND: 0.0.0.0
+      CHUNKKEEL_DATA: /app/data
+      CHUNKKEEL_SECURE_COOKIES: ${CHUNKKEEL_SECURE_COOKIES:-false}
+      CHUNKKEEL_CACHE_POLICY: ${CHUNKKEEL_CACHE_POLICY:-lru}
+      CHUNKKEEL_CHUNKING: ${CHUNKKEEL_CHUNKING:-fixed}
+      CHUNKKEEL_SCRUB_ENABLED: ${CHUNKKEEL_SCRUB_ENABLED:-true}
+      CHUNKKEEL_SCRUB_INTERVAL_MS: ${CHUNKKEEL_SCRUB_INTERVAL_MS:-60000}
+      CHUNKKEEL_SCRUB_BATCH: ${CHUNKKEEL_SCRUB_BATCH:-16}
+      CHUNKKEEL_SCANNER_HOST: ${CHUNKKEEL_SCANNER_HOST:-}
+      CHUNKKEEL_SCANNER_PORT: ${CHUNKKEEL_SCANNER_PORT:-3310}
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=65.0
+    ports: ["127.0.0.1:${CHUNKKEEL_HOST_PORT:-8080}:8080"]
+    volumes: [metadata:/app/data]
+    networks: [front, replicas]
+    depends_on:
+      keel-01: {condition: service_healthy}
+      keel-02: {condition: service_healthy}
+      keel-03: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, java, -jar, /app/chunkkeel.jar, --health]
+      interval: 15s
+      timeout: 8s
+      retries: 5
+      start_period: 20s
+
+networks:
+  front: {}
+  replicas:
+    internal: true
+volumes:
+  metadata: {}
+  keel-01: {}
+  keel-02: {}
+  keel-03: {}

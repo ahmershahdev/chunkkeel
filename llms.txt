@@ -1,11 +1,12 @@
 # Chunkkeel
 
-> Planned distributed object storage and integrity engine. This is a Java DSA/OOP project in planning.
+> Java 21 content-addressed object storage and integrity engine prototype. Chunkkeel supports local and independent HTTP replica nodes, verified chunks, immutable versions, and an authenticated storage console and CLI.
 
-- [README](https://github.com/ahmershahdev/chunkkeel/blob/main/README.md)
-- [Roadmap](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ROADMAP.md)
-- [Algorithms](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ALGORITHMS.md)
-- [Architecture](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/ARCHITECTURE.md)
-- [Security](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/SECURITY-ENGINEERING.md)
-- [Verification](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/QUALITY.md)
-- [Design](https://github.com/ahmershahdev/chunkkeel/blob/main/docs/DESIGN.md)
+## Public documentation
+
+- [Overview](https://chunkkeel.ahmershah.dev/): project purpose and engine concepts.
+- [Documentation](https://chunkkeel.ahmershah.dev/docs): setup, storage model, consistency, recovery, API and security limits.
+- [Complete reference](https://chunkkeel.ahmershah.dev/llms-full.txt): implementation and operating notes.
+- [Source repository](https://github.com/ahmershahdev/chunkkeel): source, tests, architecture, license and roadmap.
+
+The `/console` and `/api/` routes are excluded from public discovery. Storage APIs require account authentication or, for a single signed download, a valid short-lived token. The prototype uses one coordinator and two to eight replica nodes, with three by default.

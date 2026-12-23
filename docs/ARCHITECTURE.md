@@ -1,108 +1,142 @@
-# Proposed Java architecture
+# Architecture
 
-The algorithm layer is ordinary Java with explicit contracts and no framework dependencies. Spring Boot exposes domain services through an API, and an original lightweight browser console and CLI make the engine useful and observable. Maven modules separate domain/algorithms, application, persistence/network adapters, APIs, UI and benchmark code. This is planning documentation to validate in M1.
+The implementation is a Java 21 modular monolith with optional independent replica processes. The engine package is framework-independent. Spring Boot adapters handle HTTP, authentication and server-rendered pages, while the browser and CLI use the same HTTP API.
 
 ```mermaid
 flowchart TD
-    C[CLI client or browser console] --> A[Spring Boot API adapter]
-    A --> S[Application services and authorization]
-    S --> D[Domain objects and invariants]
-    D --> E[Custom Java algorithm engine]
-    S --> P[Repository and persistence ports]
-    P --> I[File or database adapters]
-    E --> W[Bounded workers and event processing]
-    W --> J[Durable journal or snapshots as needed]
-    S --> O[Audit and operational metrics]
-    W --> O
-    T[Reference oracles and JMH] --> E
+    Browser[Browser console] --> API[Spring MVC API]
+    CLI[Java CLI] --> API
+    API --> Auth[Spring Security]
+    Auth --> Engine[StorageEngine]
+    Engine --> Index[BPlusTree, LRU/LFU and Bloom hint]
+    Engine --> Metadata[Checksummed metadata pages]
+    Engine --> Maintenance[Bounded integrity scrub]
+    API --> Staging[Durable staged uploads]
+    Engine --> Ring[HashRing]
+    Ring --> A[keel-01]
+    Ring --> B[keel-02]
+    Ring --> C[keel-03]
+    A --> AStore[(Replica files)]
+    B --> BStore[(Replica files)]
+    C --> CStore[(Replica files)]
 ```
 
-## Module boundaries
-
-- `chunking` — planned Java module or package; refine ownership, public interfaces and dependencies in M1.
-- `metadata` — planned Java module or package; refine ownership, public interfaces and dependencies in M1.
-- `index` — planned Java module or package; refine ownership, public interfaces and dependencies in M1.
-- `node` — planned Java module or package; refine ownership, public interfaces and dependencies in M1.
-- `coordinator` — planned Java module or package; refine ownership, public interfaces and dependencies in M1.
-- `replication` — planned Java module or package; refine ownership, public interfaces and dependencies in M1.
-- `integrity` — planned Java module or package; refine ownership, public interfaces and dependencies in M1.
-- `api` — planned Java module or package; refine ownership, public interfaces and dependencies in M1.
-- `console` — planned Java module or package; refine ownership, public interfaces and dependencies in M1.
-- `benchmarks` — planned Java module or package; refine ownership, public interfaces and dependencies in M1.
-
-## Object-oriented design
-
-- Model immutable value objects and domain entities with clear invariants at construction and mutation boundaries. Use encapsulation, abstraction and polymorphism where behavior differs. Favor composition, interface segregation and dependency inversion. Avoid anemic data bags, god classes, unnecessary inheritance and speculative design patterns.
-- Use strategy interfaces for interchangeable algorithms, ports/adapters for persistence/network, event or command objects for state changes where useful. Use factories only when construction genuinely needs policy or multiple implementations.
-- Explicitly document collection contracts, comparator tie-breaking, equality/hash semantics, ownership, state transitions, thread safety, time/space complexity and failure behavior. Use generics when types support reuse or compile-time safety.
-- Implement named core structures and algorithms in first-party Java. Java collections and libraries can serve as reference oracles and infrastructure. Use battle-tested standard libraries for cryptography, HTTP/TLS, serialization and filesystem operations.
-- Prefer immutable snapshots, explicit ownership and bounded executors or virtual threads for appropriate I/O. Every shared mutable structure needs a documented concurrency model with tests.
-
-## Logical data model (initial ERD)
-
-```mermaid
-erDiagram
-    NAMESPACE ||--o{ OBJECT : stores
-    OBJECT ||--o{ OBJECT_VERSION : versions
-    OBJECT_VERSION ||--|{ MANIFEST_ENTRY : lists
-    CHUNK ||--o{ MANIFEST_ENTRY : referenced_by
-    CHUNK ||--o{ REPLICA : stored_as
-    STORAGE_NODE ||--o{ REPLICA : holds
-    MEMBERSHIP_EPOCH ||--o{ STORAGE_NODE : observes
-    OBJECT_VERSION ||--o{ INTEGRITY_EVENT : audited
-```
-
-## Initial UML class diagram
-
-Refine these responsibilities, public contracts and ownership boundaries in M1 before implementing the core modules.
+In local mode, `ReplicaNode.Local` stores each node under a separate directory. In network mode, `RemoteReplicaNode` calls `NodeServer` over configured HTTP(S) origins on a private network. The coordinator never accepts a user-supplied node address. Node requests use a configured bearer token. Production networks require secure transport and credential management.
 
 ```mermaid
 classDiagram
-    class Chunker {
-        <<interface>>
-        +chunk(InputStream input)
-    }
-    class FixedSizeChunker
-    class Manifest
-    class ChunkIndex {
-        +lookup(ContentId id)
-    }
+    class StorageController
+    class UploadSessions
+    class UploadScanner
+    class SignedDownloads
+    class IntegrityMaintenance
+    class StorageEngine
+    class MetadataStore
+    class MembershipStore
     class BPlusTree
-    class HashRing {
-        +place(ContentId id)
-    }
-    class StorageNode {
-        +put(Chunk chunk)
-        +get(ContentId id)
-    }
-    class ReplicaCoordinator {
-        +commit(Manifest manifest)
-    }
-    class MerkleTree
-    class RepairService
-    Chunker <|.. FixedSizeChunker
-    Manifest --> ChunkIndex
-    ChunkIndex *-- BPlusTree
-    ReplicaCoordinator --> HashRing
-    ReplicaCoordinator --> StorageNode
-    ReplicaCoordinator --> Manifest
-    RepairService --> MerkleTree
-    RepairService --> ReplicaCoordinator
+    class MetadataCache
+    class LruCache
+    class LfuCache
+    class BloomFilter
+    class Chunker
+    class HashRing
+    class ReplicaNode
+    class RemoteReplicaNode
+    class LocalReplicaNode["ReplicaNode.Local"]
+    class NodeServer
+    StorageController --> StorageEngine
+    StorageController --> UploadSessions
+    StorageController --> UploadScanner
+    StorageController --> SignedDownloads
+    UploadSessions --> UploadScanner
+    UploadSessions --> StorageEngine
+    IntegrityMaintenance --> StorageEngine
+    StorageEngine *-- MetadataStore
+    StorageEngine *-- MembershipStore
+    StorageEngine *-- BPlusTree
+    StorageEngine *-- MetadataCache
+    StorageEngine *-- BloomFilter
+    StorageEngine *-- Chunker
+    StorageEngine ..> HashRing
+    StorageEngine o-- ReplicaNode
+    MetadataCache <|.. LruCache
+    MetadataCache <|.. LfuCache
+    ReplicaNode <|.. RemoteReplicaNode
+    ReplicaNode <|.. LocalReplicaNode
+    RemoteReplicaNode ..> NodeServer : HTTP
+    NodeServer --> LocalReplicaNode : ReplicaNode.Local
 ```
 
-## Proposed technology stack
+## Data model
 
-| Layer | Approach |
-|---|---|
-| Java | Java 21 LTS, Maven Wrapper, compiler toolchain, structured domain packages |
-| Core algorithms | Java generics and implementations in project source |
-| API | Spring Boot, validation, Spring Security, OpenAPI |
-| Interface | Java CLI and lightweight accessible browser console |
-| Persistence | Purpose-built persistent data formats and compatible database/file adapters as justified |
-| Test | JUnit, Mockito, JaCoCo, PIT, jcstress, Testcontainers, Playwright |
-| Benchmarks | JMH and end-to-end seeded scenario/load harness |
-| Operations | Docker Compose, GitHub Actions, structured metrics/logs/traces |
+```mermaid
+erDiagram
+    NAMESPACE ||--o{ OBJECT : owns
+    OBJECT ||--|{ MANIFEST : retains
+    MANIFEST ||--o{ CHUNK_REFERENCE : orders
+    CHUNK ||--o{ CHUNK_REFERENCE : referenced_by
+    CHUNK ||--o{ REPLICA : stored_as
+    NODE ||--o{ REPLICA : holds
+    MANIFEST {
+        long version
+        uuid operation
+        timestamp created
+        long size
+        string sha256
+        string merkleRoot
+        boolean deleted
+        long restoredFrom
+    }
+    CHUNK_REFERENCE {
+        string chunkId
+        int size
+    }
+```
 
-## Local delivery
+This is a logical model for the snapshot and replica files. A namespace is the authenticated account name. An object key is the validated namespace and object name. The metadata snapshot maps each key to a monotonically versioned immutable history. Chunk IDs are SHA-256 of namespace bytes, a zero byte and the raw content. Each replica stores the exact raw chunk under `node/namespace/id`, so content identity is namespace-isolated. Startup restores the B+ tree's persisted page topology and linked leaves. The leaf chain provides ordered range scans.
 
-M1 establishes pinned Maven wrapper and Java 21 toolchain or container profile. Java 17 is currently installed on the workstation, so Java 21 must be provisioned through the project/toolchain or Docker when implementation begins. This avoids changing the machine-wide Java setup during repository planning. Use checked-in non-secret config examples and deterministic seeded fixtures.
+```mermaid
+sequenceDiagram
+    participant Client
+    participant Coordinator
+    participant NodeA as Replica A
+    participant NodeB as Replica B
+    participant Metadata
+    Client->>Coordinator: Upload with expected version and operation UUID
+    Coordinator->>Coordinator: Validate scope and current version
+    loop Each chunk
+        Coordinator->>NodeA: Verify or atomically write chunk
+        Coordinator->>NodeB: Verify or atomically write chunk
+    end
+    Coordinator->>Metadata: Flush and atomically replace manifest snapshot
+    Coordinator->>Coordinator: Update B+ tree and invalidate cache
+    Coordinator-->>Client: Committed immutable manifest
+```
+
+## Consistency and recovery
+
+- A single coordinator process exclusively locks its data directory and serializes engine operations. Conditional version checks and mutation persistence occur under the same monitor. Requests with a repeated operation UUID and matching content/version return the retained original manifest. After retention pruning, a stale expected version still prevents replay from creating another version.
+- Replica writes must succeed on two distinct available nodes before publishing an upload or restore. A failed upload leaves no visible manifest. Best-effort cleanup removes newly written unreferenced copies, and garbage collection can recover orphaned copies after a process failure.
+- Every stored chunk is independently verified before contributing to a reconstruction. The entire reconstructed object is checked against the manifest SHA-256 before returning bytes. A corrupted or inaccessible copy is skipped when another verified replica exists.
+- Node repair uses verified copies, writes missing target replicas and checks both targets before deleting an extra accessible non-target copy. Unavailable nodes are excluded from placement. Rejoining nodes can be repaired and relocated. Membership configuration persists with a checksummed epoch, and conditional operator updates reject stale epochs. Scheduled scrub batches check integrity incrementally, while damaged copies move into a bounded private quarantine.
+- A tombstone hides an object from active listings without removing its history. Pruning keeps at least the current version, invalidates the metadata cache, and permits orphan collection. History expiration is explicit.
+- Browser uploads use a bounded staged upload service. The client declares the total size and SHA-256, sends 4 MiB parts at explicit offsets, and retries identical parts safely. Only complete, checksum-matching data enters the conditional engine commit. The staged file and checksummed sidecar retain acknowledged parts across coordinator restarts. Sessions expire after one hour of inactivity. A configured scanner must return a clean verdict before a commit.
+
+## Persistence and limits
+
+The `CK02` binary format stores fixed 8 KiB B+ tree pages, separators, child and leaf links, and pointers into a separate manifest payload region within the same checksummed snapshot. The reader accepts the earlier `CK01` format and migrates on the next metadata commit. Commit writes a temporary file, forces its file channel, atomically replaces the snapshot, and attempts to force its parent directory where supported. Startup checks the digest, page topology and manifest references. The process owns the entire data directory. Atomic rename requires a compatible filesystem. Abrupt power-loss durability depends on filesystem and operating-system behavior. The complete snapshot is still rewritten on every mutation.
+
+Replica nodes apply the same atomic-write procedure under private namespace directories. Coordinator snapshots are limited to 64 MiB, 2,000 object keys, 100 retained versions per key, 64 MiB per object and 1 GiB of logical retained data per namespace. Downloads reconstruct a bounded object in memory to verify it before serving full or single-range contents. Four concurrent download slots limit large response allocations, with a short wait and 503 backpressure when saturated.
+
+## Boundaries and future work
+
+This prototype uses a single serializing coordinator, scheduled bounded verification and manually initiated full repair and garbage collection. Multi-coordinator consensus, online incremental page writes and storage-level encryption remain future work. Multi-process node mode uses a private authenticated internal protocol. Back up coordinator metadata and replica volumes together with all processes stopped and verify a restore before relying on a backup.
+
+### Offline backup and recovery
+
+1. Stop accepting uploads and stop the coordinator and all replica processes. For Compose, `docker compose stop` preserves the four named volumes.
+2. Copy the complete local data directory, or archive each of the four named Compose volumes read-only. Retain the mappings between node IDs and volumes, and keep the copies private. Include metadata, membership, staged upload files, replica files and quarantine directories in the same recovery point.
+3. Verify the backup by restoring into fresh isolated directories or a separate local Compose project with fresh credentials. Start the replica nodes first, then the coordinator. Inspect namespace overview, retrieve every retained version, verify SHA-256, and run scrub/repair on the restored copy.
+4. Preserve the original backup until the independent restore passes. In case of checksum or topology failure, stop the restored instance and investigate the backup rather than overwriting the original.
+
+See the [roadmap](ROADMAP.md) and [quality plan](QUALITY.md) for remaining release work.

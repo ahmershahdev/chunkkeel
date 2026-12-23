@@ -1,0 +1,298 @@
+{
+  "verifiedAt": "2026-12-23T15:17:27.077995+00:00",
+  "source": {
+    "baseCommit": "61b2f78d723681923b724f8cd29468ed4171efda",
+    "kind": "clean export of uncommitted source",
+    "verifiedInputFiles": 88,
+    "sha256": "c3b4559169d239f2dad2b3f7e861cb9c6290db9e868261ea272176fcf324bdde"
+  },
+  "java": {
+    "tests": 66,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "branches": {
+      "covered": 1368,
+      "missed": 0
+    },
+    "lines": {
+      "covered": 1896,
+      "missed": 48
+    },
+    "classes": {
+      "covered": 66,
+      "missed": 0
+    }
+  },
+  "browserScript": {
+    "lines": {
+      "total": 558,
+      "covered": 545,
+      "skipped": 0,
+      "pct": 97.67
+    },
+    "statements": {
+      "total": 597,
+      "covered": 582,
+      "skipped": 0,
+      "pct": 97.48
+    },
+    "functions": {
+      "total": 84,
+      "covered": 75,
+      "skipped": 0,
+      "pct": 89.28
+    },
+    "branches": {
+      "total": 258,
+      "covered": 258,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branchesTrue": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": "Unknown"
+    }
+  },
+  "mutations": {
+    "KILLED": 405,
+    "TIMED_OUT": 4,
+    "SURVIVED": 4
+  },
+  "crossBrowser": {
+    "operator": [
+      "chromium",
+      "firefox",
+      "webkit"
+    ],
+    "client": [
+      "chromium",
+      "firefox",
+      "webkit"
+    ],
+    "axeViolationsInCheckedStates": 0,
+    "viewportWidths": [
+      320,
+      390,
+      768,
+      1440
+    ]
+  },
+  "lifecycles": [
+    {
+      "clients": 5,
+      "operator": 3,
+      "client": 2,
+      "completeLifecycles": 5,
+      "elapsedSeconds": 78.24
+    },
+    {
+      "clients": 10,
+      "operator": 5,
+      "client": 5,
+      "completeLifecycles": 10,
+      "elapsedSeconds": 236.49
+    }
+  ],
+  "conditionalRace": {
+    "clients": 10,
+    "commits": 2,
+    "conflicts": 8,
+    "scopedNamespaces": 2,
+    "observed": {
+      "requests": 41,
+      "latency_ms": {
+        "p50": 1301.37,
+        "p95": 2494.29,
+        "p99": 2501.71
+      }
+    }
+  },
+  "load": [
+    {
+      "profile": "smoke",
+      "requests": 10,
+      "status": {
+        "200": 10
+      },
+      "seconds": 1.5,
+      "successful_latency_ms": {
+        "p50": 141.46,
+        "p95": 486.88,
+        "p99": 486.88
+      }
+    },
+    {
+      "profile": "load",
+      "requests": 40,
+      "status": {
+        "200": 40
+      },
+      "seconds": 1.04,
+      "successful_latency_ms": {
+        "p50": 87.26,
+        "p95": 180.33,
+        "p99": 200.42
+      }
+    },
+    {
+      "profile": "stress",
+      "requests": 100,
+      "status": {
+        "200": 100
+      },
+      "seconds": 1.87,
+      "successful_latency_ms": {
+        "p50": 168.93,
+        "p95": 291.17,
+        "p99": 310.83
+      }
+    },
+    {
+      "profile": "spike",
+      "requests": 80,
+      "status": {
+        "200": 20,
+        "429": 60
+      },
+      "seconds": 2.31,
+      "successful_latency_ms": {
+        "p50": 245.94,
+        "p95": 427.64,
+        "p99": 529.66
+      }
+    },
+    {
+      "profile": "soak-120s",
+      "requests": 60,
+      "status": {
+        "200": 60
+      },
+      "seconds": 121.86,
+      "successful_latency_ms": {
+        "p50": 9.13,
+        "p95": 152.82,
+        "p99": 289.22
+      }
+    }
+  ],
+  "outage": [
+    {
+      "node": "keel-01",
+      "degradedBeforeRepair": 10,
+      "repaired": {
+        "repairedReplicas": 10,
+        "unavailableChunks": 0,
+        "relocatedReplicas": 0
+      },
+      "degradedAfterRepair": 0
+    },
+    {
+      "restarted": true,
+      "reconciled": {
+        "repairedReplicas": 0,
+        "unavailableChunks": 0,
+        "relocatedReplicas": 10
+      }
+    }
+  ],
+  "backup": {
+    "before": {
+      "verifiedVersions": {
+        "operator": 16,
+        "client": 14
+      },
+      "verifiedBytes": 150986,
+      "digest": "3b54b5678906cc9a458a246c4f47a85960df05e056fa72dc71fc20afd8792d35"
+    },
+    "after": {
+      "verifiedVersions": {
+        "operator": 16,
+        "client": 14
+      },
+      "verifiedBytes": 150986,
+      "digest": "3b54b5678906cc9a458a246c4f47a85960df05e056fa72dc71fc20afd8792d35"
+    },
+    "maintenance": {
+      "restoredScrub": {
+        "lastRun": "2026-12-23T15:17:07.451Z",
+        "lastCompleted": "2026-12-23T15:17:09.664Z",
+        "checkedChunks": 16,
+        "repairedReplicas": 0,
+        "unavailableChunks": 0,
+        "relocatedReplicas": 0,
+        "inProgress": false,
+        "deferred": false
+      },
+      "restoredRepair": {
+        "repairedReplicas": 0,
+        "unavailableChunks": 0,
+        "relocatedReplicas": 0
+      }
+    },
+    "archives": [
+      {
+        "archive": "keel-01.tar.gz",
+        "Hash": "B439D713A5E517B6451BB007EF2A993AF62F66EE4135EC7DBE1EBFF5F88F7103"
+      },
+      {
+        "archive": "keel-02.tar.gz",
+        "Hash": "5248FC0A214978B7CBEBFBA0035782B04DEB26561BA7433F7DA781D745C4B702"
+      },
+      {
+        "archive": "keel-03.tar.gz",
+        "Hash": "F97B9809C7DFDFB5479E11DE41DB9D1C3784B4E501309088E2979B9CCC3ABC66"
+      },
+      {
+        "archive": "metadata.tar.gz",
+        "Hash": "1E61F70A5CB13EB03506CFA373FB85EF368E33BD6152F63FF1C884E6393B5562"
+      }
+    ]
+  },
+  "benchmarks": {
+    "methods": 14,
+    "configurations": 28
+  },
+  "security": {
+    "javaRuntimeAdvisories": {
+      "packages": 45,
+      "advisories": 0,
+      "source": "https://api.osv.dev/v1/querybatch",
+      "findings": []
+    },
+    "npmVulnerabilities": 0,
+    "finalContainer": {
+      "imageId": "sha256:c389d9548ef3111277fbc0ef781473c9595862642a785e5263f727628e3981e2",
+      "severity": {
+        "MEDIUM": 72,
+        "LOW": 11
+      },
+      "fixable": {},
+      "uniqueCVEs": 34,
+      "manifestDigest": "sha256:bea9aaa92c21a5f065a0a0dacd4442a4181c58aba298b8bdb9f9995c9d71d8b8"
+    }
+  },
+  "published": false,
+  "deployed": false,
+  "releasePackaging": {
+    "version": "0.1.0",
+    "javaTests": 66,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "javaBranches": {
+      "covered": 1368,
+      "missed": 0
+    },
+    "independentConsoleBranches": {
+      "total": 258,
+      "covered": 258,
+      "skipped": 0,
+      "pct": 100
+    },
+    "runtimeSbomComponents": 45,
+    "note": "Repeated strict application tests after setting the release version; the preceding clean-source export and workload evidence records the verified pre-release implementation."
+  }
+}
