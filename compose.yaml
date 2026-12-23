@@ -17,8 +17,9 @@ x-service: &service
   healthcheck:
     test: [CMD, java, -jar, /app/chunkkeel.jar, --node-health]
     interval: 15s
-    timeout: 8s
+    timeout: 20s
     retries: 5
+    start_period: 45s
 
 services:
   keel-01:
@@ -38,6 +39,7 @@ services:
     environment:
       CHUNKKEEL_ADMIN_PASSWORD: ${CHUNKKEEL_ADMIN_PASSWORD:?Configure an operator password}
       CHUNKKEEL_CLIENT_PASSWORD: ${CHUNKKEEL_CLIENT_PASSWORD:-}
+      CHUNKKEEL_BLOCKED_ADDRESSES: ${CHUNKKEEL_BLOCKED_ADDRESSES:-}
       CHUNKKEEL_NODE_TOKEN: ${CHUNKKEEL_NODE_TOKEN:?Configure a random node token}
       CHUNKKEEL_NODE_URLS: http://keel-01:9090,http://keel-02:9090,http://keel-03:9090
       CHUNKKEEL_BIND: 0.0.0.0
@@ -61,9 +63,9 @@ services:
     healthcheck:
       test: [CMD, java, -jar, /app/chunkkeel.jar, --health]
       interval: 15s
-      timeout: 8s
+      timeout: 20s
       retries: 5
-      start_period: 20s
+      start_period: 45s
 
 networks:
   front: {}
